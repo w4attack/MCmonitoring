@@ -39,6 +39,7 @@ export interface ServerPageView {
   featured: boolean;
   status: ServerPageStatus;
   waitingForFirstCheck: boolean;
+  checkNotice: string | null;
   lastCheckAt: string | null;
   playersOnline: number | null;
   playersMax: number | null;

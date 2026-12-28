@@ -4,6 +4,9 @@ import type {
   ServerPageView,
 } from "./types";
 
+export const CHECK_UNAVAILABLE_NOTICE =
+  "Проверка недоступна — показан последний известный статус.";
+
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -94,6 +97,7 @@ export function buildServerPageView(
     featured: server.featured,
     status,
     waitingForFirstCheck: !hasCheck,
+    checkNotice: check && !check.online ? CHECK_UNAVAILABLE_NOTICE : null,
     lastCheckAt: check && checkDate ? checkDate.toISOString() : null,
     playersOnline: online && check ? check.playersOnline : null,
     playersMax: online && check ? check.playersMax : null,

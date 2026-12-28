@@ -230,6 +230,19 @@ describe("createAdminServersRepository mutations", () => {
     expect(builder.select).toHaveBeenCalledWith("id");
   });
 
+  it("uses id-only last-write-wins updates and leaves updated_at to the database trigger", async () => {
+    const builder = builderWithResult({ data: { id: ID }, error: null });
+    const client = { from: vi.fn(() => builder) } as unknown as SupabaseClient;
+    const repository = createAdminServersRepository(client);
+
+    await expect(repository.update(ID, UPDATE)).resolves.toBe("updated");
+
+    const payload = builder.update.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty("updated_at");
+    expect(builder.eq).toHaveBeenCalledTimes(1);
+    expect(builder.eq).toHaveBeenCalledWith("id", ID);
+  });
+
   it("maps the IP/port unique violation on update to duplicate_ip_port", async () => {
     const builder = builderWithResult({
       data: null,

@@ -132,6 +132,9 @@ export default async function ServerPage({ params }: ServerPageProps) {
                     {data.displayMetrics.lastCheck && lastCheckLabel && (
                       <p className="text-sm text-muted">Проверен: {lastCheckLabel}</p>
                     )}
+                    {view.checkNotice && (
+                      <p className="text-sm text-warning">{view.checkNotice}</p>
+                    )}
                   </div>
                   <StatusBadge status={view.status} />
                 </div>

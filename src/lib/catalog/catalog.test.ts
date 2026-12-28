@@ -245,6 +245,17 @@ describe("getCatalogEmptyView", () => {
     ).toBeNull();
   });
 
+  it("returns the friendly empty catalog state with the add-server CTA", () => {
+    expect(
+      getCatalogEmptyView({ total: 0, hasFilters: false, page: 1, totalPages: 0 }),
+    ).toEqual({
+      title: "Пока нет серверов",
+      description: "Как только первые серверы пройдут модерацию, они появятся в каталоге.",
+      actionLabel: "Добавить сервер",
+      actionKind: "add",
+    });
+  });
+
   it("distinguishes an empty catalog from empty filtered results and out-of-range page", () => {
     expect(
       getCatalogEmptyView({ total: 0, hasFilters: false, page: 1, totalPages: 0 }),

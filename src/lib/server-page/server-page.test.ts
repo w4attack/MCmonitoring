@@ -69,6 +69,7 @@ describe("buildServerPageView", () => {
     expect(view.version).toBeNull();
     expect(view.motd).toBeNull();
     expect(view.latencyMs).toBeNull();
+    expect(view.checkNotice).toBeNull();
     expect(view.address).toBe("play.alpha.example");
   });
 
@@ -82,6 +83,7 @@ describe("buildServerPageView", () => {
     expect(view.motd).toBe("Альфа сервер");
     expect(view.latencyMs).toBe(42);
     expect(view.lastCheckAt).toBe("2026-12-28T17:05:00.000Z");
+    expect(view.checkNotice).toBeNull();
   });
 
   it("hides players and MOTD for offline check", () => {
@@ -102,12 +104,14 @@ describe("buildServerPageView", () => {
     expect(view.motd).toBeNull();
     expect(view.version).toBeNull();
     expect(view.lastCheckAt).toBe("2026-12-28T17:10:00.000Z");
+    expect(view.checkNotice).toBe("Проверка недоступна — показан последний известный статус.");
   });
 
   it("treats an invalid check date as no check", () => {
     const view = buildServerPageView(baseServer, { ...onlineCheck, checkedAt: "not-a-date" });
     expect(view.status).toBe("unknown");
     expect(view.waitingForFirstCheck).toBe(true);
+    expect(view.checkNotice).toBeNull();
   });
 });
 

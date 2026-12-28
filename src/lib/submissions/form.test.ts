@@ -37,6 +37,45 @@ describe("submission form helpers", () => {
     expect(payload.tags).not.toBe(values.tags);
   });
 
+  it("keeps all entered values intact when the server returns field errors", () => {
+    const values = {
+      ...INITIAL_ADD_SERVER_FORM,
+      name: "A",
+      edition: "bedrock" as const,
+      ip: "http://mc.example.com",
+      port: "70000",
+      description: "short",
+      tags: ["PvP"],
+      contactEmail: "not-an-email",
+      websiteUrl: "ftp://example.com",
+      discordUrl: "javascript:alert(1)",
+    };
+
+    const payload = buildSubmissionPayload(values);
+    const error = parseSubmissionResponseError({
+      error: "Проверьте правильность заполнения формы",
+      errors: {
+        name: "Название: минимум 2 символа",
+        ip: "Некорректный IP или домен",
+        port: "Порт должен быть от 1 до 65535",
+      },
+    });
+
+    expect(Object.keys(error.fieldErrors).sort()).toEqual(["ip", "name", "port"]);
+    expect(payload).toEqual(values);
+    expect(values).toEqual({
+      name: "A",
+      edition: "bedrock",
+      ip: "http://mc.example.com",
+      port: "70000",
+      description: "short",
+      tags: ["PvP"],
+      contactEmail: "not-an-email",
+      websiteUrl: "ftp://example.com",
+      discordUrl: "javascript:alert(1)",
+    });
+  });
+
   it("maps field errors without a general error banner", () => {
     expect(
       parseSubmissionResponseError({

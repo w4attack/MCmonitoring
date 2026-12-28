@@ -285,6 +285,75 @@ describe("runChecks", () => {
     expect(maxActive).toBeGreaterThanOrEqual(2);
   });
 
+  it("limits concurrency to 10 by default for large server lists", async () => {
+    const servers = Array.from({ length: 25 }, (_, i) => server(`default-${i}`));
+    const repo = new MemoryRepository(servers);
+    let active = 0;
+    let maxActive = 0;
+
+    const summary = await runChecks({
+      repository: repo,
+      now: () => NOW,
+      ping: async () => {
+        active += 1;
+        if (active > maxActive) maxActive = active;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        active -= 1;
+        return onlineResult(1);
+      },
+    });
+
+    expect(summary.checksSaved).toBe(25);
+    expect(repo.checks.size).toBe(25);
+    expect(maxActive).toBeLessThanOrEqual(10);
+    expect(maxActive).toBeGreaterThan(1);
+  });
+
+  it("saves checks in batches of at most 500 rows", async () => {
+    const servers = Array.from({ length: 501 }, (_, i) => server(`batch-${i}`));
+    const repo = new MemoryRepository(servers);
+    const batchSizes: number[] = [];
+    const originalSaveChecks = repo.saveChecks.bind(repo);
+    repo.saveChecks = async (rows) => {
+      batchSizes.push(rows.length);
+      await originalSaveChecks(rows);
+    };
+
+    const summary = await runChecks({
+      repository: repo,
+      now: () => NOW,
+      ping: async () => onlineResult(1),
+    });
+
+    expect(summary.checksSaved).toBe(501);
+    expect(batchSizes).toEqual([500, 1]);
+    expect(repo.checks.size).toBe(501);
+  });
+
+  it("keeps one row and daily aggregate when cron runs overlap in the same bucket", async () => {
+    const repo = new MemoryRepository([server("s1")]);
+    const deps = {
+      repository: repo,
+      now: () => NOW,
+      ping: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return onlineResult(7);
+      },
+    };
+
+    const [first, second] = await Promise.all([runChecks(deps), runChecks(deps)]);
+
+    expect(first.checksSaved).toBe(1);
+    expect(second.checksSaved).toBe(1);
+    expect(repo.checks.size).toBe(1);
+    expect(repo.daily.get("s1|2026-12-28")).toMatchObject({
+      checksTotal: 1,
+      checksOnline: 1,
+      avgPlayers: 7,
+      peakPlayers: 7,
+    });
+  });
+
   it("handles an empty server list and still cleans up old checks", async () => {
     const repo = new MemoryRepository([]);
     const summary = await runChecks({

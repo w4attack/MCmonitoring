@@ -94,7 +94,7 @@
 > Milestone gate M3: tag `stable-M3`, full suite, visual check, report, approval.
 
 ## M-final: Polish, deploy, release
-- [ ] **T-900** Edge-case sweep from `spec.md` §9 (tests for each)
+- [x] **T-900** Edge-case sweep from `spec.md` §9 (tests for each)
 - [ ] **T-910** Visual run on mobile (~390×844) + desktop viewports: scenarios S-1..S-4 (visitor paths), screenshots, console errors fixed
 - [ ] **T-920** Security pass: secrets scan, `.env.example` only names, input validation, RLS, dependency review, no debug leftovers
 - [ ] **T-930** Independent review (new chat, `prompts/REVIEWER.md`); fix findings as new tasks
