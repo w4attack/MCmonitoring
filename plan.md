@@ -62,7 +62,7 @@
 - [x] **T-024** Voting API + persistence: POST `/api/votes`, hash voter IP, unique per server/day, rate limit
   - Refs: FR-2 | Size: M | Parallel-safe: yes | Depends on: T-010
   - Tests to write first: AC-2.5, same-day duplicate rejected, concurrency (unique constraint).
-- [ ] **T-025** Add-server form `/add` + POST handler: validation messages, pending save, duplicate check, rate limit 3/hour, success state
+- [x] **T-025** Add-server form `/add` + POST handler: validation messages, pending save, duplicate check, rate limit 3/hour, success state
   - Refs: FR-3 | Size: M | Parallel-safe: no | Depends on: T-010, T-011, T-020
   - Tests to write first: AC-3.1–AC-3.5.
 - [ ] **T-026** SEO basics: metadata + Open Graph for server pages, `sitemap.xml` (approved servers), `robots.txt`, custom 404/error pages

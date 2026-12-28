@@ -45,7 +45,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           Актуальный статус, игроки онлайн и аптайм Java и Bedrock серверов.
         </p>
       </div>
-      <Link href="/add" prefetch={false} className={buttonClasses({ className: "w-fit" })}>
+      <Link href="/add" className={buttonClasses({ className: "w-fit" })}>
         Добавить сервер
       </Link>
     </header>
@@ -105,7 +105,6 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           action={
             <Link
               href={emptyHref}
-              prefetch={false}
               className={buttonClasses({
                 variant: emptyView.actionKind === "add" ? "primary" : "secondary",
               })}

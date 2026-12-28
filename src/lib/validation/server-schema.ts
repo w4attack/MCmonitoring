@@ -139,7 +139,10 @@ export function parseServerForm(input: unknown): ParseServerFormResult {
       ? { ...(input as Record<string, unknown>) }
       : {};
 
-  const portMissing = raw.port === undefined || raw.port === null || raw.port === "";
+  const portMissing =
+    raw.port === undefined ||
+    raw.port === null ||
+    (typeof raw.port === "string" && raw.port.trim() === "");
   if (portMissing && (raw.edition === "java" || raw.edition === "bedrock")) {
     raw.port = defaultPort(raw.edition);
   }

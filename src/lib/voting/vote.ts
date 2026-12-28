@@ -1,8 +1,11 @@
 import { createHmac } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getClientIp } from "@/lib/http/client-ip";
 import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
 import { createSupabaseVoteRepository } from "./repository";
 import { getUtcDay } from "@/lib/utc";
+
+export { getClientIp };
 
 export interface VoteRepository {
   isApprovedServer(serverId: string): Promise<boolean>;
@@ -31,17 +34,6 @@ const UUID_PATTERN =
 
 function json(data: unknown, status: number, headers?: HeadersInit): Response {
   return Response.json(data, { status, headers });
-}
-
-export function getClientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first.slice(0, 100);
-  }
-  const realIp = headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp.slice(0, 100);
-  return "unknown";
 }
 
 export function hashVoterIp(ip: string, day: string, secret: string): string {

@@ -1,0 +1,105 @@
+import { randomBytes } from "node:crypto";
+import { getClientIp } from "@/lib/http/client-ip";
+import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { parseServerForm, slugify } from "@/lib/validation/server-schema";
+import { createSupabaseSubmissionRepository } from "./repository";
+import type { ServerSubmissionRepository } from "./types";
+
+export type { InsertPendingResult, ServerSubmissionRepository } from "./types";
+
+export interface SubmissionDeps {
+  createRepository?: () => ServerSubmissionRepository;
+  getClientIp?: (headers: Headers) => string;
+  now?: () => Date;
+  rateLimiter?: RateLimiter;
+}
+
+export const SUBMISSION_RATE_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 } as const;
+
+const defaultRateLimiter = createMemoryRateLimiter(SUBMISSION_RATE_LIMIT);
+
+const DUPLICATE_MESSAGE = "Сервер с таким IP и портом уже добавлен.";
+
+function json(data: unknown, status: number, headers?: HeadersInit): Response {
+  return Response.json(data, { status, headers });
+}
+
+function duplicateResponse(): Response {
+  return json({ error: DUPLICATE_MESSAGE, code: "duplicate_server" }, 409);
+}
+
+async function chooseSlug(
+  repository: ServerSubmissionRepository,
+  name: string,
+): Promise<string> {
+  const base = slugify(name);
+  if (!(await repository.slugExists(base))) return base;
+  for (let index = 2; index <= 20; index += 1) {
+    const candidate = `${base}-${index}`;
+    if (!(await repository.slugExists(candidate))) return candidate;
+  }
+  return `${base}-${randomBytes(3).toString("hex")}`;
+}
+
+export async function handleSubmission(
+  request: Request,
+  deps: SubmissionDeps = {},
+): Promise<Response> {
+  const now = (deps.now ?? (() => new Date()))();
+  const ip = (deps.getClientIp ?? getClientIp)(request.headers);
+  const limit = (deps.rateLimiter ?? defaultRateLimiter).check(ip, now);
+  if (!limit.allowed) {
+    return json(
+      { error: "Слишком много заявок. Попробуйте позже.", code: "rate_limited" },
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return json({ error: "Некорректный запрос" }, 400);
+  }
+
+  const parsed = parseServerForm(rawBody);
+  if (!parsed.success) {
+    return json(
+      { error: "Проверьте правильность заполнения формы", errors: parsed.errors },
+      400,
+    );
+  }
+
+  try {
+    const createRepository =
+      deps.createRepository ??
+      (() => createSupabaseSubmissionRepository(createAdminClient()));
+    const repository = createRepository();
+
+    if (await repository.findByIpPort(parsed.data.ip, parsed.data.port)) {
+      return duplicateResponse();
+    }
+
+    let slug = await chooseSlug(repository, parsed.data.name);
+    const baseSlug = slugify(parsed.data.name);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const result = await repository.insertPending(parsed.data, slug);
+      if (result.outcome === "created") {
+        return json({ ok: true }, 201);
+      }
+      if (result.outcome === "duplicate_ip_port") {
+        return duplicateResponse();
+      }
+      slug = `${baseSlug}-${randomBytes(3).toString("hex")}`;
+    }
+
+    console.error("Submission failed: slug collision retries exhausted");
+    return json({ error: "Не удалось отправить заявку. Попробуйте позже." }, 500);
+  } catch (error) {
+    console.error("Submission failed:", error instanceof Error ? error.message : error);
+    return json({ error: "Не удалось отправить заявку. Попробуйте позже." }, 500);
+  }
+}
