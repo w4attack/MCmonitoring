@@ -1,0 +1,94 @@
+# decisions.md: Decision log
+> Every non-trivial decision (stack, library, data format, behavior, spec change). Newest at the bottom. Never delete; supersede.
+
+## D-001 Project folder
+- Date: 2026-12-28 | Decided by: Owner | Approved by Owner: yes
+- Context: Where the new project lives.
+- Options: 1) new folder 2) existing folder `C:\Users\msale\Desktop\MCmonitoring` (contains only the VIBECODE kit)
+- Decision: use `C:\Users\msale\Desktop\MCmonitoring` as project root; create a dedicated `.git` inside it.
+- Reason: Owner's choice; kit stays as reference and is ignored by git.
+- Consequences: home-folder `.git` is left untouched. Revisit: never.
+
+## D-002 Autonomy mode and language
+- Date: 2026-12-28 | Decided by: Owner | Approved by Owner: yes
+- Context: How the agent works and communicates.
+- Decision: mode B (approve after each milestone); Russian UI/explanations, English code/commits/technical docs; simple explanation level.
+- Reason: Owner settings from Phase 0.
+- Status: active
+
+## D-003 Tech stack
+- Date: 2026-12-28 | Decided by: Owner (accepted agent recommendation) | Approved by Owner: yes
+- Context: Need public site + admin + API + scheduled checks, hosted free on GitHub/Vercel.
+- Options: 1) Next.js + TypeScript + Tailwind + Supabase + Vercel + GitHub Actions (one codebase; free tiers; popular) 2) static site on GitHub Pages (no server/API/admin) 3) other
+- Decision: option 1.
+- Reason: covers site, admin, API, DB and scheduled checks in one stack; Owner wants GitHub hosting.
+- Consequences: Supabase project and Vercel account needed (Owner action at deploy). Revisit if free-tier limits are hit.
+- Status: active
+
+## D-004 Data source: server status ping
+- Date: 2026-12-28 | Decided by: Owner | Approved by Owner: yes
+- Context: How to get online/players without installing plugins on servers.
+- Options: 1) Minecraft status ping (Java TCP + Bedrock UDP) 2) stats plugin on each server 3) manual input
+- Decision: option 1, both Java and Bedrock editions.
+- Reason: no changes needed on monitored servers; works for other people's servers.
+- Status: active
+
+## D-005 Polling interval and retention
+- Date: 2026-12-28 | Decided by: Owner (accepted recommendation) | Approved by Owner: yes
+- Context: How often to check servers and how long to keep data.
+- Options: 1) every 5 min, raw history 30 days, daily aggregates kept 2) other intervals
+- Decision: option 1.
+- Reason: good graph resolution (day/week/month) with manageable data size.
+- Status: active
+
+## D-006 Scheduler: GitHub Actions cron
+- Date: 2026-12-28 | Decided by: agent (approved by Owner: yes, as part of stack)
+- Context: Need a free scheduler every 5 minutes; Vercel Hobby cron is not frequent enough.
+- Options: 1) GitHub Actions scheduled workflow calling protected `/api/cron/check` 2) Vercel Cron (paid for every-5-min on Hobby) 3) Supabase pg_cron + Edge Function
+- Decision: option 1 (GitHub Actions, every 5 min, sends `CRON_SECRET`).
+- Reason: free, same GitHub account, simple; endpoint can be triggered manually too.
+- Consequences: GitHub Actions schedules may be delayed a few minutes under load; acceptable. Revisit at deploy (T-940).
+- Status: active
+
+## D-007 Admin authentication
+- Date: 2026-12-28 | Decided by: Owner (accepted recommendation) | Approved by Owner: yes
+- Context: How the single admin logs in.
+- Options: 1) Supabase Auth email + password, allowlist of admin email 2) shared password in env
+- Decision: option 1, one admin.
+- Reason: standard secure auth, no custom password storage.
+- Status: active
+
+## D-008 API monetization deferred
+- Date: 2026-12-28 | Decided by: Owner (accepted recommendation) | Approved by Owner: yes
+- Context: Launcher API should eventually share revenue per show.
+- Options: 1) v1: free API keys + daily request statistics; payments later 2) implement billing now
+- Decision: option 1; schema stores per-key daily request counts.
+- Reason: payments/contracts add complexity and cost; validate demand first.
+- Status: active
+
+## D-009 Server submission flow
+- Date: 2026-12-28 | Decided by: Owner | Approved by Owner: yes
+- Context: How servers enter the catalog.
+- Options: 1) admin only 2) public request form + admin moderation 3) both
+- Decision: option 3 — admin can add directly and owners can submit via form; all public submissions need moderation.
+- Status: active
+
+## D-010 API CORS policy
+- Date: 2026-12-28 | Decided by: agent (pending Owner review at approval) | Approved by Owner: no
+- Context: Launchers (desktop apps) call the API from outside browser.
+- Options: 1) allow GET cross-origin (`Access-Control-Allow-Origin: *`) since auth is via API key header, never cookies 2) no CORS, server-side only
+- Decision: option 1 — allow CORS for GET; keys are the only auth, no cookies.
+- Consequences: key can be embedded in launchers (expected); rate limits protect the API. Revisit at approval.
+- Status: active
+
+## D-011 UI palette
+- Date: 2026-12-28 | Decided by: Owner (accepted "Grass & Diamond") | Approved by Owner: yes
+- Context: Visual identity of the site.
+- Decision: dark theme, bg `#0B1020`, surface `#121A2E`, border `#22304A`, accent `#22C55E`, secondary `#38BDF8`, text `#E6EDF7`/`#94A3B8`, offline `#EF4444`, warning `#F59E0B`, gold `#FACC15`.
+- Status: active
+
+## D-012 Future plans recorded (not in v1)
+- Date: 2026-12-28 | Decided by: Owner | Approved by Owner: yes
+- Context: Owner's long-term ideas.
+- Decision: log in spec §10 / `notes.md`, do not implement now: mirror system with revenue share, monitoring CS/Rust/Terraria and other games, possibly one combined multi-game site, API payouts per show.
+- Status: active
