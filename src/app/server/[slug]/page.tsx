@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { formatPlayers } from "@/lib/catalog";
+import {
+  buildMissingServerMetadata,
+  buildServerMetadata,
+  getSiteUrl,
+} from "@/lib/seo";
 import {
   buildServerPageView,
   formatLastCheckTime,
@@ -38,9 +45,19 @@ async function loadData(
   }
 }
 
+const getServerPageData = cache(loadData);
+
+export async function generateMetadata({ params }: ServerPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const { data, failed } = await getServerPageData(slug);
+  if (failed) return buildMissingServerMetadata("unavailable");
+  if (!data) return buildMissingServerMetadata("not_found");
+  return buildServerMetadata(data.server, getSiteUrl());
+}
+
 export default async function ServerPage({ params }: ServerPageProps) {
   const { slug } = await params;
-  const { data, failed } = await loadData(slug);
+  const { data, failed } = await getServerPageData(slug);
 
   const backLink = (
     <Link

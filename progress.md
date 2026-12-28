@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-026
+- Current milestone: M2 (T-020–T-026 done; awaiting Owner approval at M2 gate) | Current task: M2 gate review
 - Last commit: see `git log` | Last stable tag: stable-M1
-- Tests: 186 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret) + live vote rate-limit smoke passed (10×400 then 429 with Retry-After, other IP unaffected) + live `/add` browser submission smoke passed (201 pending, duplicate-free cleanup)
+- Tests: 195 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret) + live vote rate-limit smoke passed (10×400 then 429 with Retry-After, other IP unaffected) + live `/add` browser submission smoke passed (201 pending, duplicate-free cleanup) + live SEO metadata/sitemap/robots/icon/404/error-boundary browser check passed
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -26,7 +26,7 @@
 | T-023 | Graphs | done | see git log |
 | T-024 | Voting API | done | see git log |
 | T-025 | Add-server form | done | see git log |
-| T-026 | SEO basics | todo | — |
+| T-026 | SEO basics | done | see git log |
 | T-030 | Admin auth | todo | — |
 | T-031 | Admin servers/moderation | todo | — |
 | T-032 | Admin settings | todo | — |
@@ -41,18 +41,19 @@
 | T-950 | Final README + handover + v1.0.0 | todo | — |
 
 ## Next steps (max 3)
-1. M2: T-026 SEO basics: metadata + Open Graph for server pages, `sitemap.xml` (approved servers), `robots.txt`, favicon, custom error page.
-2. M2 gate: full suite, visual check, report, approval, tag `stable-M2`.
-3. Deploy stage (T-940): add GitHub Actions secrets `SITE_URL` and `CRON_SECRET`; verify live cron + API.
+1. M2 gate: present report, wait for Owner approval, then tag `stable-M2`.
+2. M3: T-030 admin auth (Supabase email/password login, admin allowlist, route protection, logout), then T-031–T-035 admin/public API/API docs.
+3. Deploy stage (T-940): set `NEXT_PUBLIC_SITE_URL` to the production domain, add GitHub Actions secrets `SITE_URL` and `CRON_SECRET`, verify live cron + API.
 
 ## Blocked / waiting for the Owner
-- Nothing blocking M1.
+- Awaiting Owner approval at M2 gate (tag `stable-M2` after approval).
 - Non-blocking questions in `spec.md` §11 (Q-1 timezone, Q-2 tag list, Q-3 verified badge; defaults used).
-- Deploy stage (T-940): Owner accounts GitHub/Supabase/Vercel will be needed.
+- Deploy stage (T-940): Owner accounts GitHub/Supabase/Vercel will be needed; `NEXT_PUBLIC_SITE_URL` must be the live domain in Vercel.
 
 ## Known issues
 - Owner's home folder `C:\Users\msale` is itself a Git repo (no commits). Project must get its own `.git` in `C:\Users\msale\Desktop\MCmonitoring` to avoid committing unrelated files.
-- Browser prefetch is disabled on links to not-yet-built routes (`/api-docs`) to avoid 404 prefetch console noise; revisit after T-035. `/add` is built and its catalog link prefetch is restored. Site has no favicon yet (planned with SEO T-026); browser console shows one 404 for `/favicon.ico`. `/server/[slug]/loading.tsx` is intentionally absent because a streamed loading boundary caused `notFound()` to return HTTP 200; server pages return HTTP 404 directly for missing/non-approved slugs.
+- Browser prefetch is disabled on links to not-yet-built routes (`/api-docs`) to avoid 404 prefetch console noise; revisit after T-035. `/add` is built and its catalog link prefetch is restored. Favicon is now provided by `src/app/icon.svg` (no `/favicon.ico` request/404 in browser checks). `/server/[slug]/loading.tsx` is intentionally absent because a streamed loading boundary caused `notFound()` to return HTTP 200; server pages return HTTP 404 directly for missing/non-approved slugs.
+- SEO canonical/OG/sitemap/robots URLs come from `NEXT_PUBLIC_SITE_URL` (currently `http://localhost:3000`); deploy must set the production domain or links will point to localhost (D-023).
 - Week/month period avg players uses weighted average of `server_daily_stats.avg_players` (1-decimal) by online check count; raw checks are only kept 30 days, so month summary relies on daily stats (see D-020).
 - New dependency for owner review: `recharts@3.11.3` (+ `react-is` peer) for server page charts (D-020).
 - Vote rate limit is in-memory per serverless instance (best-effort, resets on cold start); duplicate votes stay globally blocked by the DB unique constraint (D-021). Revisit with a shared store if abuse appears.
@@ -62,11 +63,12 @@
 
 ## Handoff block (for a new chat or another model)
 - Read first: `agents.md`, `progress.md`, `plan.md`, `spec.md`, `decisions.md`.
-- Where we stopped: M2 in progress — T-020–T-025 done (design system, catalog, server page, graphs, voting hardening, `/add` form + `POST /api/submissions` with pending save, duplicate check, slug collision handling, 3/hour per-IP limit, success/error UI); next T-026 SEO basics (server metadata/OG, sitemap, robots, favicon, error page), then M2 gate.
+- Where we stopped: M2 code complete — T-020–T-026 done (design system, catalog, server page, graphs, voting hardening, `/add` submission flow, SEO metadata/OG, approved-only sitemap, robots, favicon, custom error page). Awaiting Owner approval at M2 gate; after approval tag `stable-M2` and start M3 T-030 admin auth.
 - Do NOT: commit outside project folder; edit `spec.md` without permission; print `.env` secrets; hardcode palette colors outside theme tokens.
 - Watch out: kit folder `example VIBECODE kit/` is reference material, ignored by git; Windows PowerShell 5.1 (no `&&`); MCP tools may not be exposed in session — use `C:\Users\msale\AppData\Local\Temp\opencode\supa-mcp.mjs` if needed.
 
 ## Session log (newest first)
+- 2026-12-28 (agent): T-026 done — SEO basics per D-023: centralized `src/lib/seo/*` (site URL normalization, unique server title/description max 160 chars, canonical, Open Graph `ru_RU`/site name, Twitter summary, missing-server noindex metadata, approved-only sitemap builder/paginated repository, robots config); app integration `src/app/sitemap.ts` and `robots.ts` (dynamic), `src/app/icon.svg`, client `error.tsx` (Russian retry/catalog fallback), root `metadataBase` + default OG/Twitter, catalog metadata, server `generateMetadata` sharing React `cache`-wrapped `loadData`; `/add` title template duplication fixed (`Добавить сервер — MCmonitoring`). 195 tests green (9 new), lint/typecheck/build green. Production browser check (Playwright Edge, ports 3010/3011, temporary approved×2 + pending servers cleaned up, servers stopped): server metadata titles/descriptions unique and canonical/OG/Twitter URLs correct; catalog shows approved only and excludes pending; pending/unknown slugs return HTTP 404 with Russian page; sitemap lists approved servers only plus `/` and `/add`; robots disallows `/admin`/`/api/` and points to sitemap; `/icon.svg` 200 and no favicon requests/console errors; mobile 390×844 and desktop 1440×900 no horizontal overflow. Error boundary verified by temporarily adding a throwing test route (`/t026-error-check`, not committed): returns HTTP 500 with Russian error UI, retry + catalog buttons, catalog link works on mobile; temporary route removed and final build green.
 - 2026-12-28 (agent): T-025 done — add-server form `/add` + `POST /api/submissions` (`src/lib/submissions/{types,repository,submit,form,index}.ts`, `src/components/add/AddServerForm.tsx`, `src/app/add/page.tsx`): field-level Russian validation messages, preserved values, pending insert, duplicate IP+port pre-check + DB constraint 409, slug `-2..-20`/random suffix retry, rate limit 3/hour per IP before parsing (429 + `Retry-After`), success card with catalog link/reset, shared client IP helper `src/lib/http/client-ip.ts`, whitespace-only port treated as missing (D-022). 186 tests green (22 new), lint/typecheck/build green. Production browser check (Playwright Edge, port 3009, temp seeded submission cleaned up, server stopped): mobile 390×844 — no overflow, empty/invalid submits show field errors, values preserved, valid submit 201 shows success card, DB row `status=pending` and absent from catalog, 4th submit from same IP shows 429 message; desktop 1440×900 — fields in two-column layout, no overflow; only expected fetch/favicon console noise, no page errors. Fixed duplicated `/add` title template after visual check.
 - 2026-12-28 (agent): T-024 done — voting API hardening: shared sliding-window rate limiter `src/lib/rate-limit/limiter.ts` (10 requests/min per IP for votes, checked before body parsing; 429 `{error, code:"rate_limited"}` + `Retry-After`), repository unique-violation `23505` mapping tests, concurrent duplicate-vote test (one 200 + one 409), rate-limit per-IP isolation and invalid-request counting tests (D-021). 164 tests green (13 new), lint/typecheck/build green. Live production route smoke on port 3008: 10 malformed requests from one IP -> 400 each, 11th -> 429 `Retry-After: 60`, other IP -> 400; server stopped and temp logs removed. T-023 also committed (`5018af2`).
 - 2026-12-28 (agent): T-023 done — server page graphs/statistics: day/week/month period switch, uptime/avg/peak summary cards + area charts (Recharts 3.11.3, D-020), no-data state, waiting-for-first-check still hides graphs, respects `display_metrics` toggles for chart visibility/player count/last-check time. Server-side aggregation: day raw `server_checks` 24 hourly UTC buckets; week/month `server_daily_stats` 7/30 daily buckets; `GET /api/servers/{slug}/stats?period=...` returns JSON with 400 invalid period/404 unknown. 151 tests green (26 new), lint/typecheck/build green. Visual check mobile 390×844 + desktop 1440 with temporary seeded data (cleaned up): period fetch works with correct totals, sparse hourly dots visible, empty week shows «нет данных», waiting server hides statistics, display toggles hide metrics; no overflow, only expected favicon 404 console noise.

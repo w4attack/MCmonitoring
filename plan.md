@@ -65,7 +65,7 @@
 - [x] **T-025** Add-server form `/add` + POST handler: validation messages, pending save, duplicate check, rate limit 3/hour, success state
   - Refs: FR-3 | Size: M | Parallel-safe: no | Depends on: T-010, T-011, T-020
   - Tests to write first: AC-3.1–AC-3.5.
-- [ ] **T-026** SEO basics: metadata + Open Graph for server pages, `sitemap.xml` (approved servers), `robots.txt`, custom 404/error pages
+- [x] **T-026** SEO basics: metadata + Open Graph for server pages, `sitemap.xml` (approved servers), `robots.txt`, custom 404/error pages
   - Refs: FR-10 | Size: S | Parallel-safe: yes | Depends on: T-022
   - Tests to write first: AC-10.1.
 

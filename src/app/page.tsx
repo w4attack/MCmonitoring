@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   applyCatalogQuery,
@@ -17,6 +18,12 @@ import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Каталог Minecraft-серверов",
+  description:
+    "Каталог Minecraft-серверов Java и Bedrock: онлайн-статус, игроки, аптайм, графики и голосование.",
+};
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
