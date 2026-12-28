@@ -72,7 +72,7 @@
 > Milestone gate M2: tag `stable-M2`, full suite, visual check, report, approval.
 
 ## M3: Admin, public API, docs
-- [ ] **T-030** Admin auth: Supabase email/password login page, session handling, admin allowlist, route protection, logout
+- [x] **T-030** Admin auth: Supabase email/password login page, session handling, admin allowlist, route protection, logout
   - Refs: FR-4 | Size: M | Parallel-safe: no | Depends on: T-010
   - Tests to write first: AC-4.1–AC-4.4 (auth guard helpers, middleware redirect behavior).
 - [ ] **T-031** Admin servers: list with status filter, pending count, approve/reject with reason, edit, delete (with confirm), featured/verified flags
