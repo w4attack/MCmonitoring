@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M1 (in progress) | Current task: T-012
+- Current milestone: M1 (in progress) | Current task: T-013
 - Last commit: see `git log` | Last stable tag: stable-M0
-- Tests: 18 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed
+- Tests: 33 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -15,7 +15,7 @@
 | T-003 | README skeleton + skills | done | 21549a5 |
 | T-010 | Supabase schema + RLS | done | see git log |
 | T-011 | Validation module (zod) | done | see git log |
-| T-012 | Java ping | todo | — |
+| T-012 | Java ping | done | see git log |
 | T-013 | Bedrock ping | todo | — |
 | T-014 | Stats aggregation | todo | — |
 | T-015 | Check runner service | todo | — |
