@@ -34,7 +34,7 @@
 - [x] **T-013** Minecraft Bedrock (RakNet) unconnected ping: encode/decode + timeout, unit tests with fixtures
   - Refs: FR-6 | Size: M | Parallel-safe: yes | Depends on: T-002
   - Tests to write first: AC-6.2, AC-6.3, malformed packet, MOTD split.
-- [ ] **T-014** Stats aggregation: day/week/month buckets, uptime %, average/peak players, rounding
+- [x] **T-014** Stats aggregation: day/week/month buckets, uptime %, average/peak players, rounding
   - Refs: FR-7 | Size: M | Parallel-safe: yes | Depends on: T-002
   - Tests to write first: AC-7.1–AC-7.4, empty/single/all-offline cases.
 - [ ] **T-015** Check runner service: fetch approved servers (batched, concurrency limit), run ping by edition, store checks, upsert daily stats, delete checks >30 days

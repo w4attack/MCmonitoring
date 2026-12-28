@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M1 (in progress) | Current task: T-014
+- Current milestone: M1 (in progress) | Current task: T-015
 - Last commit: see `git log` | Last stable tag: stable-M0
-- Tests: 45 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed
+- Tests: 59 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -17,7 +17,7 @@
 | T-011 | Validation module (zod) | done | see git log |
 | T-012 | Java ping | done | see git log |
 | T-013 | Bedrock ping | done | see git log |
-| T-014 | Stats aggregation | todo | — |
+| T-014 | Stats aggregation | done | see git log |
 | T-015 | Check runner service | todo | — |
 | T-016 | Cron endpoint + GitHub Actions | todo | — |
 | T-020 | Design system basics | todo | — |
