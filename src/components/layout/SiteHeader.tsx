@@ -32,7 +32,6 @@ export function SiteHeader() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  prefetch={false}
                   className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:bg-background hover:text-foreground"
                 >
                   {item.label}

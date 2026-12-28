@@ -87,7 +87,7 @@
 - [x] **T-034** API keys + usage stats in admin: create (show once), revoke, daily request counters, admin list
   - Refs: FR-5, FR-8 | Size: M | Parallel-safe: no | Depends on: T-033
   - Tests to write first: AC-5.5, AC-8.4.
-- [ ] **T-035** API docs page `/api-docs` with endpoints, auth, examples, limits, note about future monetization
+- [x] **T-035** API docs page `/api-docs` with endpoints, auth, examples, limits, note about future monetization
   - Refs: FR-9 | Size: S | Parallel-safe: yes | Depends on: T-033
   - Tests to write first: AC-9.1.
 

@@ -13,7 +13,6 @@ export function SiteFooter() {
             <li>
               <Link
                 href="/"
-                prefetch={false}
                 className="inline-flex min-h-9 items-center hover:text-foreground"
               >
                 Каталог
@@ -22,7 +21,6 @@ export function SiteFooter() {
             <li>
               <Link
                 href="/add"
-                prefetch={false}
                 className="inline-flex min-h-9 items-center hover:text-foreground"
               >
                 Добавить сервер
@@ -31,7 +29,6 @@ export function SiteFooter() {
             <li>
               <Link
                 href="/api-docs"
-                prefetch={false}
                 className="inline-flex min-h-9 items-center hover:text-foreground"
               >
                 API для лаунчеров
