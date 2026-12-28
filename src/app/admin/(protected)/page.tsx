@@ -91,12 +91,19 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
         </Card>
-        <Card className="space-y-2">
+        <Card className="flex flex-col gap-2">
           <h2 className="text-base font-semibold text-foreground">API-ключи</h2>
           <p className="text-sm text-muted">
             Создание и отзыв ключей, статистика запросов публичного API.
           </p>
-          <p className="text-xs font-medium text-secondary">Раздел скоро появится</p>
+          <div className="mt-auto pt-1">
+            <Link
+              href="/admin/api-keys"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              Управление API-ключами
+            </Link>
+          </div>
         </Card>
       </div>
     </div>

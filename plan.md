@@ -84,7 +84,7 @@
 - [x] **T-033** Public API v1: `GET /api/v1/servers`, `GET /api/v1/servers/{slug}` with `X-API-Key`, pagination, errors, CORS, per-key rate limit
   - Refs: FR-8 | Size: M | Parallel-safe: no | Depends on: T-010, T-014
   - Tests to write first: AC-8.1–AC-8.6, key hashing verified in DB.
-- [ ] **T-034** API keys + usage stats in admin: create (show once), revoke, daily request counters, admin list
+- [x] **T-034** API keys + usage stats in admin: create (show once), revoke, daily request counters, admin list
   - Refs: FR-5, FR-8 | Size: M | Parallel-safe: no | Depends on: T-033
   - Tests to write first: AC-5.5, AC-8.4.
 - [ ] **T-035** API docs page `/api-docs` with endpoints, auth, examples, limits, note about future monetization
