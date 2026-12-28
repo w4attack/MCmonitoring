@@ -136,3 +136,11 @@
 - Context: Voting needed by AC-2.5 for T-022; no dedicated vote secret existed in `.env`.
 - Decision: voter hash = HMAC-SHA256(`${ip}|${utcDay}`) with `VOTE_HASH_SECRET`, falling back to `SUPABASE_SERVICE_ROLE_KEY` if unset; duplicate protection via DB unique `(server_id, voter_hash, day)` -> HTTP 409 `already_voted`. Optional `VOTE_HASH_SECRET` documented in `.env.example`. Functional voting API built in T-022; T-024 remains for rate limiting, concurrency/edge hardening and extra tests. `/server/[slug]/loading.tsx` intentionally absent (streaming boundary made `notFound()` return HTTP 200); revisit only with a 404-preserving approach.
 - Status: active
+
+## D-020 Charts library and stats data flow (T-023)
+- Date: 2026-12-28 | Decided by: agent (within approved plan; spec allows lightweight React chart library) | Approved by Owner: no (dependency notice in T-023 report)
+- Context: AC-2.2/AC-7.x need day/week/month graphs and server-side aggregated JSON.
+- Options: 1) custom SVG charts (no dependency) 2) Recharts 3.11.3 (React 19 compatible, maintained) 3) other chart library.
+- Decision: use `recharts@3.11.3` pinned exact (added `react-is` peer automatically). Day stats aggregate raw `server_checks` last 24h into 24 hourly UTC buckets; week/month aggregate `server_daily_stats` into 7/30 daily UTC buckets. Server page renders initial day stats server-side; client period switch fetches `GET /api/servers/{slug}/stats?period=day|week|month` returning `{ period, buckets, summary }` JSON, with loading/error/no-data states. `display_metrics` from `site_settings` is read on the server page (defaults all true) to hide charts/summary, player count and last-check time.
+- Consequences: period summary avg players for week/month is weighted by daily online-check counts from 1-decimal daily averages (tiny rounding difference vs raw mean); no raw checks exposed client-side. Revisit if a lighter bundle or exact raw-based week/month summary is needed.
+- Status: active

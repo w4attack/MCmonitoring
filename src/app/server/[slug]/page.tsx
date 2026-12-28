@@ -10,7 +10,9 @@ import {
   type ServerPageLoadResult,
 } from "@/lib/server-page/repository";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getVisibleChartMetrics } from "@/lib/settings/display-metrics";
 import { CopyIpButton } from "@/components/server/CopyIpButton";
+import { ServerCharts } from "@/components/server/ServerCharts";
 import { VoteButton } from "@/components/server/VoteButton";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -66,6 +68,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
   const view = buildServerPageView(data.server, data.latestCheck);
   const editionLabel = view.edition === "bedrock" ? "Bedrock" : "Java";
   const lastCheckLabel = formatLastCheckTime(view.lastCheckAt);
+  const showCharts = getVisibleChartMetrics(data.displayMetrics).any;
   const { websiteUrl, discordUrl } = view.links;
 
   return (
@@ -104,53 +107,65 @@ export default async function ServerPage({ params }: ServerPageProps) {
               description="Сервер уже в каталоге, но мониторинг ещё не проверял его. Первая проверка обычно занимает до 5 минут."
             />
           ) : (
-            <Card className="space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1">
-                  <h2 className="text-lg font-semibold text-foreground">Последняя проверка</h2>
-                  {lastCheckLabel && (
-                    <p className="text-sm text-muted">Проверен: {lastCheckLabel}</p>
+            <>
+              <Card className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-semibold text-foreground">Последняя проверка</h2>
+                    {data.displayMetrics.lastCheck && lastCheckLabel && (
+                      <p className="text-sm text-muted">Проверен: {lastCheckLabel}</p>
+                    )}
+                  </div>
+                  <StatusBadge status={view.status} />
+                </div>
+
+                <dl className="grid gap-3 sm:grid-cols-2">
+                  {data.displayMetrics.playersCount && (
+                    <div className="rounded-lg bg-background/60 p-3">
+                      <dt className="text-xs text-muted">Игроки онлайн</dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {formatPlayers(view.playersOnline, view.playersMax)}
+                      </dd>
+                    </div>
                   )}
-                </div>
-                <StatusBadge status={view.status} />
-              </div>
+                  <div className="rounded-lg bg-background/60 p-3">
+                    <dt className="text-xs text-muted">Версия</dt>
+                    <dd className="mt-1 break-words text-base font-semibold text-foreground">
+                      {view.version ?? "—"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-background/60 p-3">
+                    <dt className="text-xs text-muted">Издание</dt>
+                    <dd className="mt-1 text-base font-semibold text-foreground">{editionLabel}</dd>
+                  </div>
+                  <div className="rounded-lg bg-background/60 p-3">
+                    <dt className="text-xs text-muted">Задержка</dt>
+                    <dd className="mt-1 text-base font-semibold text-foreground">
+                      {view.latencyMs !== null ? `${view.latencyMs} мс` : "—"}
+                    </dd>
+                  </div>
+                </dl>
 
-              <dl className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg bg-background/60 p-3">
-                  <dt className="text-xs text-muted">Игроки онлайн</dt>
-                  <dd className="mt-1 text-base font-semibold text-foreground">
-                    {formatPlayers(view.playersOnline, view.playersMax)}
-                  </dd>
-                </div>
-                <div className="rounded-lg bg-background/60 p-3">
-                  <dt className="text-xs text-muted">Версия</dt>
-                  <dd className="mt-1 break-words text-base font-semibold text-foreground">
-                    {view.version ?? "—"}
-                  </dd>
-                </div>
-                <div className="rounded-lg bg-background/60 p-3">
-                  <dt className="text-xs text-muted">Издание</dt>
-                  <dd className="mt-1 text-base font-semibold text-foreground">{editionLabel}</dd>
-                </div>
-                <div className="rounded-lg bg-background/60 p-3">
-                  <dt className="text-xs text-muted">Задержка</dt>
-                  <dd className="mt-1 text-base font-semibold text-foreground">
-                    {view.latencyMs !== null ? `${view.latencyMs} мс` : "—"}
-                  </dd>
-                </div>
-              </dl>
+                {view.motd && (
+                  <div className="space-y-1">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
+                      Сообщение сервера (MOTD)
+                    </h3>
+                    <p className="break-words rounded-lg bg-background/60 px-3 py-2 font-mono text-sm text-secondary">
+                      {view.motd}
+                    </p>
+                  </div>
+                )}
+              </Card>
 
-              {view.motd && (
-                <div className="space-y-1">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
-                    Сообщение сервера (MOTD)
-                  </h3>
-                  <p className="break-words rounded-lg bg-background/60 px-3 py-2 font-mono text-sm text-secondary">
-                    {view.motd}
-                  </p>
-                </div>
+              {showCharts && (
+                <ServerCharts
+                  slug={view.slug}
+                  initialStats={data.dayStats}
+                  metrics={data.displayMetrics}
+                />
               )}
-            </Card>
+            </>
           )}
         </div>
 

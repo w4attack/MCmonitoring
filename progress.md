@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-023
+- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-024
 - Last commit: see `git log` | Last stable tag: stable-M1
-- Tests: 125 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
+- Tests: 151 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -23,7 +23,7 @@
 | T-020 | Design system basics | done | see git log |
 | T-021 | Catalog page | done | see git log |
 | T-022 | Server page | done | see git log |
-| T-023 | Graphs | in progress | — |
+| T-023 | Graphs | done | see git log |
 | T-024 | Voting API | todo | — |
 | T-025 | Add-server form | todo | — |
 | T-026 | SEO basics | todo | — |
@@ -41,8 +41,8 @@
 | T-950 | Final README + handover + v1.0.0 | todo | — |
 
 ## Next steps (max 3)
-1. M2: T-023 graphs on server page (day/week/month switch, uptime/avg/peak, no-data, `display_metrics`) → T-024 voting rate limit/concurrency hardening.
-2. M2 rest: T-025 add-server form → T-026 SEO basics → M2 gate (tag `stable-M2`).
+1. M2: T-024 voting rate limit/concurrency hardening → T-025 add-server form.
+2. M2 rest: T-026 SEO basics → M2 gate (tag `stable-M2`).
 3. Deploy stage (T-940): add GitHub Actions secrets `SITE_URL` and `CRON_SECRET`; verify live cron + API.
 
 ## Blocked / waiting for the Owner
@@ -53,17 +53,20 @@
 ## Known issues
 - Owner's home folder `C:\Users\msale` is itself a Git repo (no commits). Project must get its own `.git` in `C:\Users\msale\Desktop\MCmonitoring` to avoid committing unrelated files.
 - Browser prefetch is disabled on links to not-yet-built routes (`/add`, `/api-docs`) to avoid 404 prefetch console noise; revisit after T-025/T-035. Site has no favicon yet (planned with SEO T-026); browser console shows one 404 for `/favicon.ico`. `/server/[slug]/loading.tsx` is intentionally absent because a streamed loading boundary caused `notFound()` to return HTTP 200; server pages return HTTP 404 directly for missing/non-approved slugs.
+- Week/month period avg players uses weighted average of `server_daily_stats.avg_players` (1-decimal) by online check count; raw checks are only kept 30 days, so month summary relies on daily stats (see D-020).
+- New dependency for owner review: `recharts@3.11.3` (+ `react-is` peer) for server page charts (D-020); mention in T-023 report.
 
 ## How to run (current)
 - Install: `npm install` · Run: `npm run dev` · Test: `npm test` · Check: `npm run lint; npm run typecheck; npm run build`
 
 ## Handoff block (for a new chat or another model)
 - Read first: `agents.md`, `progress.md`, `plan.md`, `spec.md`, `decisions.md`.
-- Where we stopped: M2 in progress — T-020 design system, T-021 catalog page `/`, T-022 server page `/server/{slug}` done (server view/repository in `src/lib/server-page/*`, voting handler/API `src/lib/voting/*` + `src/app/api/votes/route.ts`, `src/components/server/{CopyIpButton,VoteButton}.tsx`, Russian `not-found.tsx`); next T-023 graphs on server page.
+- Where we stopped: M2 in progress — T-020 design system, T-021 catalog page `/`, T-022 server page `/server/{slug}`, T-023 graphs/statistics done (`src/lib/stats/{aggregate,server-stats,server-stats-api,server-stats-repository}.ts`, `src/lib/settings/*`, `/api/servers/{slug}/stats`, `src/components/server/ServerCharts.tsx` with Recharts, server page respects `display_metrics`); next T-024 voting hardening (existing T-022 voting API needs rate limit/concurrency/edge tests).
 - Do NOT: commit outside project folder; edit `spec.md` without permission; print `.env` secrets; hardcode palette colors outside theme tokens.
 - Watch out: kit folder `example VIBECODE kit/` is reference material, ignored by git; Windows PowerShell 5.1 (no `&&`); MCP tools may not be exposed in session — use `C:\Users\msale\AppData\Local\Temp\opencode\supa-mcp.mjs` if needed.
 
 ## Session log (newest first)
+- 2026-12-28 (agent): T-023 done — server page graphs/statistics: day/week/month period switch, uptime/avg/peak summary cards + area charts (Recharts 3.11.3, D-020), no-data state, waiting-for-first-check still hides graphs, respects `display_metrics` toggles for chart visibility/player count/last-check time. Server-side aggregation: day raw `server_checks` 24 hourly UTC buckets; week/month `server_daily_stats` 7/30 daily buckets; `GET /api/servers/{slug}/stats?period=...` returns JSON with 400 invalid period/404 unknown. 151 tests green (26 new), lint/typecheck/build green. Visual check mobile 390×844 + desktop 1440 with temporary seeded data (cleaned up): period fetch works with correct totals, sparse hourly dots visible, empty week shows «нет данных», waiting server hides statistics, display toggles hide metrics; no overflow, only expected favicon 404 console noise.
 - 2026-12-28 (agent): T-022 done — server page `/server/{slug}` with server info, status badge/waiting/offline/online states, copy-IP button, safe website/Discord links, MOTD, player count, vote card; voting API `POST /api/votes` with HMAC voter hash per UTC day, DB unique duplicate -> 409, functional UI; Russian 404 for missing/non-approved servers; `src/components/catalog/ServerCard.tsx` link prefetch restored. 125 tests green (17 new), lint/typecheck/build green. Browser check (Playwright Edge, 390×844 + 1440×900 with temporary seeded Supabase data, cleaned up) verified copy/vote/duplicate/reload, unchecked/offline servers, no horizontal overflow, HTTP 404 for pending/unknown slugs; console only expected 409 duplicate and missing favicon 404; temporarily added `loading.tsx` then removed it to preserve real HTTP 404. D-019 logged.
 - 2026-12-28 (agent): T-021 done — catalog logic (`src/lib/catalog/{types,params,query,cards,view,index}.ts`) + repository (`repository.ts`: paged approved servers and last-24h checks, admin client), catalog components (`ServerCard`, `CatalogFilters`, `Pagination`), home page `/` with search/edition/tag/online filters, sort, pagination, empty/error states. 97 tests green, lint/typecheck/build green. Visual check 390×844 and 1440×900 with temporary seeded Supabase data (3 servers, cleaned up after): no horizontal scroll, card states online/offline/unknown, filtered/empty/out-of-range states verified. Disabled prefetch for future routes to avoid prefetch 404s.
 - 2026-12-28 (agent): M2 started (Owner approved M1). T-020 done: palette tokens in Tailwind `@theme`, layout header/footer, UI kit (`Button`, `Badge`, `StatusBadge`, `Card`, `Input`, `Textarea`, `Select`, `Alert`, `EmptyState`, `Skeleton`), `/styleguide` preview, token/no-hardcoded-color tests. 76 tests green, build green; visual check at 390×844 and 1440×900 — no horizontal scroll.

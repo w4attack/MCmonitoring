@@ -1,4 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadDisplayMetrics, type DisplayMetrics } from "@/lib/settings";
+import type { AggregatedPeriod } from "@/lib/stats/aggregate";
+import { loadServerStats } from "@/lib/stats/server-stats-repository";
 import { getUtcDay } from "@/lib/utc";
 import type { Edition } from "@/lib/validation/server-schema";
 import type { ServerPageCheck, ServerPageRecord } from "./types";
@@ -33,6 +36,8 @@ export interface ServerPageLoadResult {
   server: ServerPageRecord;
   latestCheck: ServerPageCheck | null;
   votesToday: number;
+  displayMetrics: DisplayMetrics;
+  dayStats: AggregatedPeriod;
 }
 
 function mapServerRow(row: ServerRow): ServerPageRecord {
@@ -72,7 +77,7 @@ export async function loadServerPage(
   const server = mapServerRow(serverData as ServerRow);
   const day = getUtcDay(now);
 
-  const [checkResult, votesResult] = await Promise.all([
+  const [checkResult, votesResult, displayMetrics, dayStats] = await Promise.all([
     client
       .from("server_checks")
       .select("checked_at, online, players_online, players_max, latency_ms, version, motd")
@@ -85,6 +90,8 @@ export async function loadServerPage(
       .select("id", { count: "exact", head: true })
       .eq("server_id", server.id)
       .eq("day", day),
+    loadDisplayMetrics(client),
+    loadServerStats(client, server.id, "day", now),
   ]);
 
   if (checkResult.error) throw new Error(`loadServerPage check: ${checkResult.error.message}`);
@@ -107,5 +114,7 @@ export async function loadServerPage(
     server,
     latestCheck,
     votesToday: votesResult.count ?? 0,
+    displayMetrics,
+    dayStats,
   };
 }
