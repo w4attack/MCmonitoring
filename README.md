@@ -24,6 +24,15 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 - Type-check: `npm run typecheck`
 - Lint: `npm run lint`
 
+## Database
+- Migration: `supabase/migrations/0001_init.sql` (applied on Supabase project via MCP).
+- Verify schema and RLS: `node scripts/verify-schema.mjs` (reads `.env`, never prints secrets).
+
+## Monitoring cron
+- Endpoint: `POST /api/cron/check` with header `Authorization: Bearer <CRON_SECRET>`.
+- Workflow: `.github/workflows/check-servers.yml` runs every 5 minutes and calls the endpoint.
+- GitHub repository secrets required: `SITE_URL` (deployed site base URL) and `CRON_SECRET` (same value as env).
+
 ## Environment variables
 | Name | Purpose | Required |
 |---|---|---|
@@ -40,8 +49,9 @@ spec.md / plan.md / agents.md / progress.md / decisions.md   — process docs
 notes.md                                                     — interview notes (Russian)
 src/app/                                                     — Next.js App Router pages and layout
 src/lib/                                                     — shared logic (validation, stats, minecraft ping)
-supabase/migrations/                                         — SQL schema + RLS (T-010, future)
-.github/workflows/                                           — cron scheduler (T-016, future)
+supabase/migrations/                                         — SQL schema + RLS
+scripts/verify-schema.mjs                                    — live schema/RLS check
+.github/workflows/                                           — cron scheduler
 skills/                                                      — task-specific agent instructions
 example VIBECODE kit/                                        — reference kit (ignored by git)
 ```

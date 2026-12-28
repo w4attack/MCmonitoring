@@ -124,3 +124,9 @@
 - Context: Agent has Supabase MCP OAuth session; no SQL Editor copy-paste needed.
 - Decision: apply migrations via Supabase MCP `apply_migration`; verify with `scripts/verify-schema.mjs` (REST using anon/service keys).
 - Status: active
+
+## D-018 Monitoring runner and cron workflow
+- Date: 2026-12-28 | Decided by: agent (within approved plan)
+- Context: FR-6 needs 5-min checks, idempotent re-runs, daily stats refresh, 30-day raw retention.
+- Decision: GitHub Actions cron calls `POST /api/cron/check` with `Authorization: Bearer CRON_SECRET` (repo secrets `SITE_URL`, `CRON_SECRET`); runner pings approved servers with concurrency 10 and 5 s timeout, upserts checks by `(server_id, bucket_at)` floored to 5 min, rebuilds `server_daily_stats` from stored checks for affected UTC days, deletes `server_checks.checked_at < now - 30 days`.
+- Status: active

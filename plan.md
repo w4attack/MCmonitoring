@@ -37,10 +37,10 @@
 - [x] **T-014** Stats aggregation: day/week/month buckets, uptime %, average/peak players, rounding
   - Refs: FR-7 | Size: M | Parallel-safe: yes | Depends on: T-002
   - Tests to write first: AC-7.1–AC-7.4, empty/single/all-offline cases.
-- [ ] **T-015** Check runner service: fetch approved servers (batched, concurrency limit), run ping by edition, store checks, upsert daily stats, delete checks >30 days
+- [x] **T-015** Check runner service: fetch approved servers (batched, concurrency limit), run ping by edition, store checks, upsert daily stats, delete checks >30 days
   - Refs: FR-6 | Size: M | Parallel-safe: no | Depends on: T-010, T-012, T-013, T-014
   - Tests to write first: AC-6.3, AC-6.4, AC-6.6, dedupe per 5-min bucket, partial failures.
-- [ ] **T-016** Protected cron endpoint `POST /api/cron/check` (validates `CRON_SECRET`, calls runner) + GitHub Actions workflow every 5 minutes
+- [x] **T-016** Protected cron endpoint `POST /api/cron/check` (validates `CRON_SECRET`, calls runner) + GitHub Actions workflow every 5 minutes
   - Refs: FR-6 | Size: S | Parallel-safe: no | Depends on: T-015
   - Tests to write first: AC-6.5 (401 without/wrong secret, 200 with secret), workflow YAML sanity.
 
