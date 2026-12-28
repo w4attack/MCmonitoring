@@ -4,7 +4,7 @@
 ## Current state
 - Project: MCmonitoring | Phase: 2 Docs (waiting for Owner approval) | Autonomy: B
 - Current milestone: M0 (not started) | Current task: — 
-- Last commit: (pending initial commit) | Last stable tag: none
+- Last commit: 21549a5 chore: initial project documents | Last stable tag: none
 - Tests: 0 passed / 0 failed (no code yet)
 
 ## Tasks
