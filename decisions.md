@@ -135,7 +135,7 @@
 - Date: 2026-12-28 | Decided by: agent (within approved plan) | Approved by Owner: no (non-blocking review at M2 gate)
 - Context: Voting needed by AC-2.5 for T-022; no dedicated vote secret existed in `.env`.
 - Decision: voter hash = HMAC-SHA256(`${ip}|${utcDay}`) with `VOTE_HASH_SECRET`, falling back to `SUPABASE_SERVICE_ROLE_KEY` if unset; duplicate protection via DB unique `(server_id, voter_hash, day)` -> HTTP 409 `already_voted`. Optional `VOTE_HASH_SECRET` documented in `.env.example`. Functional voting API built in T-022; T-024 remains for rate limiting, concurrency/edge hardening and extra tests. `/server/[slug]/loading.tsx` intentionally absent (streaming boundary made `notFound()` return HTTP 200); revisit only with a 404-preserving approach.
-- Status: active
+- Status: active (T-023/T-024 implemented the remaining hardening; see D-021)
 
 ## D-020 Charts library and stats data flow (T-023)
 - Date: 2026-12-28 | Decided by: agent (within approved plan; spec allows lightweight React chart library) | Approved by Owner: no (dependency notice in T-023 report)
@@ -143,4 +143,12 @@
 - Options: 1) custom SVG charts (no dependency) 2) Recharts 3.11.3 (React 19 compatible, maintained) 3) other chart library.
 - Decision: use `recharts@3.11.3` pinned exact (added `react-is` peer automatically). Day stats aggregate raw `server_checks` last 24h into 24 hourly UTC buckets; week/month aggregate `server_daily_stats` into 7/30 daily UTC buckets. Server page renders initial day stats server-side; client period switch fetches `GET /api/servers/{slug}/stats?period=day|week|month` returning `{ period, buckets, summary }` JSON, with loading/error/no-data states. `display_metrics` from `site_settings` is read on the server page (defaults all true) to hide charts/summary, player count and last-check time.
 - Consequences: period summary avg players for week/month is weighted by daily online-check counts from 1-decimal daily averages (tiny rounding difference vs raw mean); no raw checks exposed client-side. Revisit if a lighter bundle or exact raw-based week/month summary is needed.
+- Status: active
+
+## D-021 Voting rate limit and hardening (T-024)
+- Date: 2026-12-28 | Decided by: agent (within approved plan) | Approved by Owner: no (M2 gate)
+- Context: FR-2 and §8 require server-side rate limits; the voting endpoint is public and runs on serverless infrastructure.
+- Options: 1) in-memory sliding-window limiter per instance (no schema change) 2) DB-backed distributed limiter (new migration/table).
+- Decision: shared pure `createMemoryRateLimiter(policy)` in `src/lib/rate-limit/limiter.ts` using a sliding window. Votes allow 10 requests/min per client IP, checked before JSON parsing; excess returns HTTP 429 `{ error: "Слишком много запросов. Попробуйте немного позже.", code: "rate_limited" }` with `Retry-After` seconds. Duplicate same-day votes stay protected globally by the DB unique constraint (repository maps code `23505` to duplicate; concurrent requests tested). No new migration. T-025 will reuse the limiter with a 3/hour per-IP policy for submissions.
+- Consequences: in-memory limits are best-effort per serverless instance (reset on cold start; separate buckets per instance), while the unique vote constraint remains durable and global. Move to a shared store if abuse appears.
 - Status: active

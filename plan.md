@@ -59,7 +59,7 @@
 - [x] **T-023** Graphs on server page: day/week/month switch, uptime/avg/peak charts, "нет данных" state, respect `display_metrics` settings
   - Refs: FR-2, FR-5 | Size: M | Parallel-safe: yes | Depends on: T-022
   - Tests to write first: AC-2.2, AC-7.x data mapping.
-- [~] **T-024** Voting API + persistence: POST `/api/votes`, hash voter IP, unique per server/day, rate limit
+- [x] **T-024** Voting API + persistence: POST `/api/votes`, hash voter IP, unique per server/day, rate limit
   - Refs: FR-2 | Size: M | Parallel-safe: yes | Depends on: T-010
   - Tests to write first: AC-2.5, same-day duplicate rejected, concurrency (unique constraint).
 - [ ] **T-025** Add-server form `/add` + POST handler: validation messages, pending save, duplicate check, rate limit 3/hour, success state

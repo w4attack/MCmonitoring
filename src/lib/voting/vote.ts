@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
 import { createSupabaseVoteRepository } from "./repository";
 import { getUtcDay } from "@/lib/utc";
 
@@ -18,13 +19,18 @@ export interface VoteDeps {
   getSecret?: () => string | undefined;
   now?: () => Date;
   getClientIp?: (headers: Headers) => string;
+  rateLimiter?: RateLimiter;
 }
+
+export const VOTE_RATE_LIMIT = { limit: 10, windowMs: 60_000 } as const;
+
+const defaultRateLimiter = createMemoryRateLimiter(VOTE_RATE_LIMIT);
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function json(data: unknown, status: number): Response {
-  return Response.json(data, { status });
+function json(data: unknown, status: number, headers?: HeadersInit): Response {
+  return Response.json(data, { status, headers });
 }
 
 export function getClientIp(headers: Headers): string {
@@ -55,6 +61,17 @@ export function parseVoteInput(
 }
 
 export async function handleVote(request: Request, deps: VoteDeps = {}): Promise<Response> {
+  const now = (deps.now ?? (() => new Date()))();
+  const ip = (deps.getClientIp ?? getClientIp)(request.headers);
+  const limit = (deps.rateLimiter ?? defaultRateLimiter).check(ip, now);
+  if (!limit.allowed) {
+    return json(
+      { error: "Слишком много запросов. Попробуйте немного позже.", code: "rate_limited" },
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
+  }
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -76,9 +93,7 @@ export async function handleVote(request: Request, deps: VoteDeps = {}): Promise
     return json({ error: "Сервис голосования недоступен" }, 500);
   }
 
-  const now = (deps.now ?? (() => new Date()))();
   const day = getUtcDay(now);
-  const ip = (deps.getClientIp ?? getClientIp)(request.headers);
   const voterHash = hashVoterIp(ip, day, secret);
 
   try {
