@@ -75,7 +75,7 @@
 - [x] **T-030** Admin auth: Supabase email/password login page, session handling, admin allowlist, route protection, logout
   - Refs: FR-4 | Size: M | Parallel-safe: no | Depends on: T-010
   - Tests to write first: AC-4.1–AC-4.4 (auth guard helpers, middleware redirect behavior).
-- [ ] **T-031** Admin servers: list with status filter, pending count, approve/reject with reason, edit, delete (with confirm), featured/verified flags
+- [x] **T-031** Admin servers: list with status filter, pending count, approve/reject with reason, edit, delete (with confirm), featured/verified flags
   - Refs: FR-5 | Size: M | Parallel-safe: no | Depends on: T-030
   - Tests to write first: AC-5.1–AC-5.3, AC-5.6, duplicate IP edit, delete cascade.
 - [ ] **T-032** Admin settings: display toggles (uptime, avg players, peak, player count, last check) stored in `site_settings`; public pages respect them

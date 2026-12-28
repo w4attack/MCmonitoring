@@ -2,7 +2,12 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ADMIN_LOGIN_PATH, ADMIN_SESSION_COOKIE } from "./config";
-import { resolveAdminSession, type AdminSessionState } from "./service";
+import {
+  resolveAdminSession,
+  toAdminApiAuth,
+  type AdminApiAuthResult,
+  type AdminSessionState,
+} from "./service";
 import { createSupabaseAuthApi } from "./supabase-rest";
 
 export const getCurrentAdmin = cache(async (): Promise<AdminSessionState> => {
@@ -11,6 +16,10 @@ export const getCurrentAdmin = cache(async (): Promise<AdminSessionState> => {
     api: createSupabaseAuthApi(),
   });
 });
+
+export async function getAdminApiAuth(): Promise<AdminApiAuthResult> {
+  return toAdminApiAuth(await getCurrentAdmin());
+}
 
 export async function requireAdminPage(): Promise<
   Extract<AdminSessionState, { status: "authenticated" }>

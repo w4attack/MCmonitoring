@@ -7,7 +7,12 @@ import {
   isAdminEmail,
   normalizeEmail,
 } from "@/lib/auth/config";
-import { authenticateAdmin, adminLoginErrorStatus, resolveAdminSession } from "@/lib/auth/service";
+import {
+  authenticateAdmin,
+  adminLoginErrorStatus,
+  resolveAdminSession,
+  toAdminApiAuth,
+} from "@/lib/auth/service";
 import { parseLoginInput } from "@/lib/auth/validation";
 import type { AdminAuthApi, AdminSession } from "@/lib/auth/types";
 
@@ -229,6 +234,37 @@ describe("resolveAdminSession", () => {
       userId: "user-1",
     });
     expect(api.getUser).toHaveBeenCalledWith("token");
+  });
+});
+
+describe("toAdminApiAuth", () => {
+  it("maps an authenticated admin session to ok", () => {
+    expect(
+      toAdminApiAuth({ status: "authenticated", email: ADMIN_EMAIL, userId: "user-1" }),
+    ).toEqual({ ok: true, email: ADMIN_EMAIL, userId: "user-1" });
+  });
+
+  it("maps unauthenticated and expired sessions to 401", () => {
+    for (const state of [{ status: "unauthenticated" as const }, { status: "expired" as const }]) {
+      expect(toAdminApiAuth(state)).toEqual({
+        ok: false,
+        status: 401,
+        error: "Требуется вход администратора.",
+      });
+    }
+  });
+
+  it("maps forbidden and unavailable sessions to 403 and 503", () => {
+    expect(toAdminApiAuth({ status: "forbidden" })).toEqual({
+      ok: false,
+      status: 403,
+      error: "Доступ запрещён.",
+    });
+    expect(toAdminApiAuth({ status: "unavailable" })).toEqual({
+      ok: false,
+      status: 503,
+      error: "Не удалось проверить сессию администратора.",
+    });
   });
 });
 

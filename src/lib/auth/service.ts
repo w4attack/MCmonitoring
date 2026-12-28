@@ -21,6 +21,27 @@ export type AdminSessionState =
   | { status: "forbidden" }
   | { status: "unavailable" };
 
+export type AdminApiAuthResult =
+  | { ok: true; email: string; userId: string }
+  | { ok: false; status: 401 | 403 | 503; error: string };
+
+export function toAdminApiAuth(state: AdminSessionState): AdminApiAuthResult {
+  if (state.status === "authenticated") {
+    return { ok: true, email: state.email, userId: state.userId };
+  }
+  if (state.status === "forbidden") {
+    return { ok: false, status: 403, error: "Доступ запрещён." };
+  }
+  if (state.status === "unavailable") {
+    return {
+      ok: false,
+      status: 503,
+      error: "Не удалось проверить сессию администратора.",
+    };
+  }
+  return { ok: false, status: 401, error: "Требуется вход администратора." };
+}
+
 const MESSAGES = {
   invalidInput: "Проверьте правильность заполнения полей",
   invalidCredentials: "Неверный email или пароль.",
