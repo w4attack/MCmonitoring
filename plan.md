@@ -47,7 +47,7 @@
 > Milestone gate M1: tag `stable-M1`, full suite, report, approval.
 
 ## M2: Public website
-- [ ] **T-020** Design system basics: Tailwind theme tokens (palette FR-11), layout header/footer, buttons, badges, cards, inputs, focus states
+- [x] **T-020** Design system basics: Tailwind theme tokens (palette FR-11), layout header/footer, buttons, badges, cards, inputs, focus states
   - Refs: FR-11 | Size: M | Parallel-safe: no | Depends on: T-002
   - Done when: style guide page or component preview exists; mobile/desktop no horizontal scroll.
 - [ ] **T-021** Catalog page `/`: server cards, search, filters (edition, tag, online only), sort (newest/players/uptime), pagination, empty state

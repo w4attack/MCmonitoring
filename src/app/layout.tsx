@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export const metadata: Metadata = {
-  title: "MCmonitoring",
-  description: "Каталог и мониторинг Minecraft-серверов",
+  title: {
+    default: "MCmonitoring",
+    template: "%s — MCmonitoring",
+  },
+  description: "Каталог и мониторинг Minecraft-серверов (Java и Bedrock)",
 };
 
 export default function RootLayout({
@@ -13,7 +18,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body className="flex min-h-screen flex-col bg-background text-foreground">
+        <SiteHeader />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+      </body>
     </html>
   );
 }

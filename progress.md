@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M1 (done, tag `stable-M1`; waiting for Owner approval before M2) | Current task: none (M1 gate)
+- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-021
 - Last commit: see `git log` | Last stable tag: stable-M1
-- Tests: 74 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
+- Tests: 76 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -20,7 +20,7 @@
 | T-014 | Stats aggregation | done | see git log |
 | T-015 | Check runner service | done | see git log |
 | T-016 | Cron endpoint + GitHub Actions | done | see git log |
-| T-020 | Design system basics | todo | — |
+| T-020 | Design system basics | done | see git log |
 | T-021 | Catalog page | todo | — |
 | T-022 | Server page | todo | — |
 | T-023 | Graphs | todo | — |
@@ -41,8 +41,8 @@
 | T-950 | Final README + handover + v1.0.0 | todo | — |
 
 ## Next steps (max 3)
-1. Wait for Owner approval of M1 (Autonomy B).
-2. M2: T-020 design system basics → T-021 catalog page → T-022 server page.
+1. M2: T-021 catalog page `/` → T-022 server page → T-023 graphs → T-024 voting API.
+2. M2 rest: T-025 add-server form → T-026 SEO basics → M2 gate (tag `stable-M2`).
 3. Deploy stage (T-940): add GitHub Actions secrets `SITE_URL` and `CRON_SECRET`; verify live cron + API.
 
 ## Blocked / waiting for the Owner
@@ -58,11 +58,12 @@
 
 ## Handoff block (for a new chat or another model)
 - Read first: `agents.md`, `progress.md`, `plan.md`, `spec.md`, `decisions.md`.
-- Where we stopped: M1 complete (validation, Java/Bedrock ping, stats, check runner, protected cron endpoint + workflow), tag `stable-M1`, waiting for Owner approval before M2 (T-020).
-- Do NOT: start M2 before Owner approval (Autonomy B); commit outside project folder; edit `spec.md` without permission; print `.env` secrets.
+- Where we stopped: M2 in progress — T-020 design system done (tokens in `src/app/globals.css`, UI components in `src/components/ui/`, header/footer in `src/components/layout/`, preview at `/styleguide`); next T-021 catalog page.
+- Do NOT: commit outside project folder; edit `spec.md` without permission; print `.env` secrets; hardcode palette colors outside theme tokens.
 - Watch out: kit folder `example VIBECODE kit/` is reference material, ignored by git; Windows PowerShell 5.1 (no `&&`); MCP tools may not be exposed in session — use `C:\Users\msale\AppData\Local\Temp\opencode\supa-mcp.mjs` if needed.
 
 ## Session log (newest first)
+- 2026-12-28 (agent): M2 started (Owner approved M1). T-020 done: palette tokens in Tailwind `@theme`, layout header/footer, UI kit (`Button`, `Badge`, `StatusBadge`, `Card`, `Input`, `Textarea`, `Select`, `Alert`, `EmptyState`, `Skeleton`), `/styleguide` preview, token/no-hardcoded-color tests. 76 tests green, build green; visual check at 390×844 and 1440×900 — no horizontal scroll.
 - 2026-12-28 (agent): M1 done — T-011 zod validation (`src/lib/validation/server-schema.ts`), T-012 Java ping, T-013 Bedrock ping, T-014 stats aggregation (`src/lib/stats/aggregate.ts`), T-015 check runner (`src/lib/monitoring/runner.ts`, `supabase-repository.ts`, `src/lib/supabase/admin.ts`), T-016 protected `POST /api/cron/check` + `.github/workflows/check-servers.yml`. 74 tests green, lint/typecheck/build green, live cron smoke (401/200) passed; tag `stable-M1`.
 - 2026-12-28 (agent): Supabase project created and connected (MCP + legacy anon/service_role keys in `.env`, admin user `laborer@goodmail.xom` confirmed). T-010 done: migration `0001_init.sql` applied via MCP (`init_schema`), `scripts/verify-schema.mjs` all checks passed (7 tables, RLS blocks anon writes, approved-only read).
 - 2026-12-28 (agent): M0 done — Next.js 16 + React 19 + Tailwind 4 + TS 5.9 + Vitest 5 scaffold, placeholder page, 1 test green, lint/typecheck/build green; tag `stable-M0`.
