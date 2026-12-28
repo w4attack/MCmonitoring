@@ -14,10 +14,15 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 3. Copy `.env.example` to `.env` and fill in values (names only are listed in the example file).
 
 ## Run
-`npm run dev` (once T-002 completes; not set up yet)
+- Dev: `npm run dev` (http://localhost:3000)
+- Build: `npm run build`
+- Start after build: `npm run start`
 
 ## Test
-`npm test` (once T-002 completes; not set up yet)
+- All tests: `npm test`
+- Single test: `npx vitest run <path>`
+- Type-check: `npm run typecheck`
+- Lint: `npm run lint`
 
 ## Environment variables
 | Name | Purpose | Required |
@@ -33,9 +38,10 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 ```
 spec.md / plan.md / agents.md / progress.md / decisions.md   — process docs
 notes.md                                                     — interview notes (Russian)
-src/                                                         — Next.js app (created in T-002)
-supabase/migrations/                                         — SQL schema + RLS (T-010)
-.github/workflows/                                           — cron scheduler (T-016)
+src/app/                                                     — Next.js App Router pages and layout
+src/lib/                                                     — shared logic (validation, stats, minecraft ping)
+supabase/migrations/                                         — SQL schema + RLS (T-010, future)
+.github/workflows/                                           — cron scheduler (T-016, future)
 skills/                                                      — task-specific agent instructions
 example VIBECODE kit/                                        — reference kit (ignored by git)
 ```

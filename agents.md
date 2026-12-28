@@ -23,9 +23,8 @@ Conflict priority: **spec.md > plan.md > chat messages**. Never override `spec.m
 - Run (dev): `npm run dev`
 - Test (all): `npm test`
 - Test (single): `npx vitest run <path>`
-- Lint / type-check: `npm run lint` / `npx tsc --noEmit`
+- Lint / type-check: `npm run lint` / `npm run typecheck` (`tsc --noEmit`)
 - Build: `npm run build`
-(Commands will be confirmed during T-002.)
 
 ## NEVER (without the Owner's explicit permission)
 - Edit or delete tests to make them pass. If a test looks wrong: stop, explain, ask.

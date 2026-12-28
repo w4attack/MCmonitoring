@@ -8,14 +8,14 @@
 - Every task ends with: full test suite green + `plan.md`/`progress.md` updated + commit `type(T-XXX): ...`
 
 ## M0: Project setup (always first)
-- [ ] **T-001** Initialize Git repo in project folder, `.gitignore`, `.env.example`, folder structure
+- [x] **T-001** Initialize Git repo in project folder, `.gitignore`, `.env.example`, folder structure
   - Size: S | Parallel-safe: no | Refs: n/a
   - Done when: `git log` shows initial commit; tree is clean; `.env.example` lists secret names from spec §6 (no values).
-- [ ] **T-002** Scaffold Next.js (App Router) + TypeScript + Tailwind; set up Vitest with a trivial passing test; document commands in `agents.md` and `README.md`
+- [x] **T-002** Scaffold Next.js (App Router) + TypeScript + Tailwind; set up Vitest with a trivial passing test; document commands in `agents.md` and `README.md`
   - Size: M | Parallel-safe: no | Depends on: T-001
   - Tests to write first: `hello` unit test passes; `npm run build` succeeds.
   - Done when: `npm test` green, `npm run dev` starts, commands documented.
-- [ ] **T-003** README skeleton with requirements/setup/run/test/env/structure; add `skills/` (design-ui, ui-testing, deploy) and index in `agents.md`
+- [x] **T-003** README skeleton with requirements/setup/run/test/env/structure; add `skills/` (design-ui, ui-testing, deploy) and index in `agents.md`
   - Size: S | Parallel-safe: yes | Depends on: T-002
 
 > Milestone gate M0: tag `stable-M0`, report, approval (modes A/B).

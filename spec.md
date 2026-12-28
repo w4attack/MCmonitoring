@@ -2,7 +2,7 @@
 > WHAT we are building. Source of truth. After approval it changes only with the Owner's explicit permission; every change is logged in `decisions.md`.
 
 - Project name: MCmonitoring
-- Version of this spec: 1.0 | Date: 2026-12-28 | Status: DRAFT
+- Version of this spec: 1.0 | Date: 2026-12-28 | Status: APPROVED
 
 ## 1. Overview
 MCmonitoring is a public website that monitors Minecraft servers. Players browse a catalog, search and filter servers, open a server page with live status, IP/port, uptime and average player graphs, and vote for favorites. Server owners can submit their server for moderation and edit it via an admin. The site also exposes a public API for Minecraft launcher authors; the admin issues API keys and sees request/impression statistics. The site is in Russian, mobile-first, dark-themed, hosted on Vercel with source on GitHub.
