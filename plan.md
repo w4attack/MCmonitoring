@@ -50,7 +50,7 @@
 - [x] **T-020** Design system basics: Tailwind theme tokens (palette FR-11), layout header/footer, buttons, badges, cards, inputs, focus states
   - Refs: FR-11 | Size: M | Parallel-safe: no | Depends on: T-002
   - Done when: style guide page or component preview exists; mobile/desktop no horizontal scroll.
-- [ ] **T-021** Catalog page `/`: server cards, search, filters (edition, tag, online only), sort (newest/players/uptime), pagination, empty state
+- [x] **T-021** Catalog page `/`: server cards, search, filters (edition, tag, online only), sort (newest/players/uptime), pagination, empty state
   - Refs: FR-1 | Size: M | Parallel-safe: no | Depends on: T-010, T-011, T-014, T-020
   - Tests to write first: AC-1.1–AC-1.6 (query logic + component states).
 - [ ] **T-022** Server page `/server/{slug}`: info, copy IP, status badge, vote button, 404 handling, "waiting for first check"

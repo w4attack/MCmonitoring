@@ -11,17 +11,29 @@ export function SiteFooter() {
         <nav aria-label="Навигация в подвале">
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             <li>
-              <Link href="/" className="inline-flex min-h-9 items-center hover:text-foreground">
+              <Link
+                href="/"
+                prefetch={false}
+                className="inline-flex min-h-9 items-center hover:text-foreground"
+              >
                 Каталог
               </Link>
             </li>
             <li>
-              <Link href="/add" className="inline-flex min-h-9 items-center hover:text-foreground">
+              <Link
+                href="/add"
+                prefetch={false}
+                className="inline-flex min-h-9 items-center hover:text-foreground"
+              >
                 Добавить сервер
               </Link>
             </li>
             <li>
-              <Link href="/api-docs" className="inline-flex min-h-9 items-center hover:text-foreground">
+              <Link
+                href="/api-docs"
+                prefetch={false}
+                className="inline-flex min-h-9 items-center hover:text-foreground"
+              >
                 API для лаунчеров
               </Link>
             </li>

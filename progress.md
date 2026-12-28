@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-021
+- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-022
 - Last commit: see `git log` | Last stable tag: stable-M1
-- Tests: 76 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
+- Tests: 97 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -21,7 +21,7 @@
 | T-015 | Check runner service | done | see git log |
 | T-016 | Cron endpoint + GitHub Actions | done | see git log |
 | T-020 | Design system basics | done | see git log |
-| T-021 | Catalog page | todo | — |
+| T-021 | Catalog page | done | see git log |
 | T-022 | Server page | todo | — |
 | T-023 | Graphs | todo | — |
 | T-024 | Voting API | todo | — |
@@ -41,7 +41,7 @@
 | T-950 | Final README + handover + v1.0.0 | todo | — |
 
 ## Next steps (max 3)
-1. M2: T-021 catalog page `/` → T-022 server page → T-023 graphs → T-024 voting API.
+1. M2: T-022 server page `/server/{slug}` → T-023 graphs → T-024 voting API.
 2. M2 rest: T-025 add-server form → T-026 SEO basics → M2 gate (tag `stable-M2`).
 3. Deploy stage (T-940): add GitHub Actions secrets `SITE_URL` and `CRON_SECRET`; verify live cron + API.
 
@@ -52,17 +52,19 @@
 
 ## Known issues
 - Owner's home folder `C:\Users\msale` is itself a Git repo (no commits). Project must get its own `.git` in `C:\Users\msale\Desktop\MCmonitoring` to avoid committing unrelated files.
+- Browser prefetch is disabled on links to not-yet-built routes (`/add`, `/api-docs`, `/server/{slug}`) to avoid 404 prefetch console noise; revisit after T-022/T-025/T-035. Site has no favicon yet (planned with SEO T-026).
 
 ## How to run (current)
 - Install: `npm install` · Run: `npm run dev` · Test: `npm test` · Check: `npm run lint; npm run typecheck; npm run build`
 
 ## Handoff block (for a new chat or another model)
 - Read first: `agents.md`, `progress.md`, `plan.md`, `spec.md`, `decisions.md`.
-- Where we stopped: M2 in progress — T-020 design system done (tokens in `src/app/globals.css`, UI components in `src/components/ui/`, header/footer in `src/components/layout/`, preview at `/styleguide`); next T-021 catalog page.
+- Where we stopped: M2 in progress — T-020 design system + T-021 catalog page `/` done (`src/lib/catalog/*` pure query/card logic + Supabase repository, `src/components/catalog/{ServerCard,CatalogFilters,Pagination}.tsx`, catalog UI with search/filter/sort/pagination/empty states); next T-022 server page `/server/{slug}`.
 - Do NOT: commit outside project folder; edit `spec.md` without permission; print `.env` secrets; hardcode palette colors outside theme tokens.
 - Watch out: kit folder `example VIBECODE kit/` is reference material, ignored by git; Windows PowerShell 5.1 (no `&&`); MCP tools may not be exposed in session — use `C:\Users\msale\AppData\Local\Temp\opencode\supa-mcp.mjs` if needed.
 
 ## Session log (newest first)
+- 2026-12-28 (agent): T-021 done — catalog logic (`src/lib/catalog/{types,params,query,cards,view,index}.ts`) + repository (`repository.ts`: paged approved servers and last-24h checks, admin client), catalog components (`ServerCard`, `CatalogFilters`, `Pagination`), home page `/` with search/edition/tag/online filters, sort, pagination, empty/error states. 97 tests green, lint/typecheck/build green. Visual check 390×844 and 1440×900 with temporary seeded Supabase data (3 servers, cleaned up after): no horizontal scroll, card states online/offline/unknown, filtered/empty/out-of-range states verified. Disabled prefetch for future routes to avoid prefetch 404s.
 - 2026-12-28 (agent): M2 started (Owner approved M1). T-020 done: palette tokens in Tailwind `@theme`, layout header/footer, UI kit (`Button`, `Badge`, `StatusBadge`, `Card`, `Input`, `Textarea`, `Select`, `Alert`, `EmptyState`, `Skeleton`), `/styleguide` preview, token/no-hardcoded-color tests. 76 tests green, build green; visual check at 390×844 and 1440×900 — no horizontal scroll.
 - 2026-12-28 (agent): M1 done — T-011 zod validation (`src/lib/validation/server-schema.ts`), T-012 Java ping, T-013 Bedrock ping, T-014 stats aggregation (`src/lib/stats/aggregate.ts`), T-015 check runner (`src/lib/monitoring/runner.ts`, `supabase-repository.ts`, `src/lib/supabase/admin.ts`), T-016 protected `POST /api/cron/check` + `.github/workflows/check-servers.yml`. 74 tests green, lint/typecheck/build green, live cron smoke (401/200) passed; tag `stable-M1`.
 - 2026-12-28 (agent): Supabase project created and connected (MCP + legacy anon/service_role keys in `.env`, admin user `laborer@goodmail.xom` confirmed). T-010 done: migration `0001_init.sql` applied via MCP (`init_schema`), `scripts/verify-schema.mjs` all checks passed (7 tables, RLS blocks anon writes, approved-only read).
