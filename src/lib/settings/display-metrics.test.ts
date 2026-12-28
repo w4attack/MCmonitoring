@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_DISPLAY_METRICS,
+  DISPLAY_METRIC_OPTIONS,
   getVisibleChartMetrics,
   parseDisplayMetrics,
 } from "@/lib/settings";
@@ -41,6 +42,25 @@ describe("parseDisplayMetrics", () => {
       lastCheck: false,
     };
     expect(parseDisplayMetrics(flags)).toEqual(flags);
+  });
+});
+
+describe("DISPLAY_METRIC_OPTIONS", () => {
+  it("exposes every display toggle in a stable order with Russian labels", () => {
+    expect(DISPLAY_METRIC_OPTIONS.map((option) => option.key)).toEqual([
+      "uptime",
+      "avgPlayers",
+      "peakPlayers",
+      "playersCount",
+      "lastCheck",
+    ]);
+    expect(DISPLAY_METRIC_OPTIONS.map((option) => option.label)).toEqual([
+      "Аптайм",
+      "Средний онлайн",
+      "Пик онлайна",
+      "Игроки онлайн",
+      "Последняя проверка",
+    ]);
   });
 });
 

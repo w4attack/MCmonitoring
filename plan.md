@@ -78,7 +78,7 @@
 - [x] **T-031** Admin servers: list with status filter, pending count, approve/reject with reason, edit, delete (with confirm), featured/verified flags
   - Refs: FR-5 | Size: M | Parallel-safe: no | Depends on: T-030
   - Tests to write first: AC-5.1–AC-5.3, AC-5.6, duplicate IP edit, delete cascade.
-- [ ] **T-032** Admin settings: display toggles (uptime, avg players, peak, player count, last check) stored in `site_settings`; public pages respect them
+- [x] **T-032** Admin settings: display toggles (uptime, avg players, peak, player count, last check) stored in `site_settings`; public pages respect them
   - Refs: FR-5 | Size: S | Parallel-safe: yes | Depends on: T-031
   - Tests to write first: AC-5.4.
 - [ ] **T-033** Public API v1: `GET /api/v1/servers`, `GET /api/v1/servers/{slug}` with `X-API-Key`, pagination, errors, CORS, per-key rate limit

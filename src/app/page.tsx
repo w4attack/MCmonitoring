@@ -9,6 +9,11 @@ import {
   type CatalogServerCardData,
 } from "@/lib/catalog";
 import { fetchCatalogCards } from "@/lib/catalog/repository";
+import {
+  DEFAULT_DISPLAY_METRICS,
+  type DisplayMetrics,
+} from "@/lib/settings/display-metrics";
+import { loadDisplayMetrics } from "@/lib/settings/repository";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CatalogFilters } from "@/components/catalog/CatalogFilters";
 import { Pagination } from "@/components/catalog/Pagination";
@@ -27,20 +32,34 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-async function loadCatalogCards(): Promise<{ cards: CatalogServerCardData[]; failed: boolean }> {
+async function loadCatalogData(): Promise<{
+  cards: CatalogServerCardData[];
+  displayMetrics: DisplayMetrics;
+  failed: boolean;
+}> {
   try {
-    const cards = await fetchCatalogCards(createAdminClient());
-    return { cards, failed: false };
+    const client = createAdminClient();
+    const [cards, displayMetrics] = await Promise.all([
+      fetchCatalogCards(client),
+      loadDisplayMetrics(client).catch((error) => {
+        console.error(
+          "Display settings load failed:",
+          error instanceof Error ? error.message : error,
+        );
+        return DEFAULT_DISPLAY_METRICS;
+      }),
+    ]);
+    return { cards, displayMetrics, failed: false };
   } catch (error) {
     console.error("Catalog load failed:", error instanceof Error ? error.message : error);
-    return { cards: [], failed: true };
+    return { cards: [], displayMetrics: DEFAULT_DISPLAY_METRICS, failed: true };
   }
 }
 
 export default async function HomePage({ searchParams }: { searchParams: SearchParams }) {
   const resolvedParams = await searchParams;
   const query = parseCatalogSearchParams(resolvedParams);
-  const { cards, failed } = await loadCatalogCards();
+  const { cards, displayMetrics, failed } = await loadCatalogData();
 
   const header = (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -124,7 +143,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {result.pageItems.map((server) => (
-              <ServerCard key={server.id} server={server} />
+              <ServerCard key={server.id} server={server} displayMetrics={displayMetrics} />
             ))}
           </div>
           <Pagination query={query} page={query.page} totalPages={result.totalPages} />

@@ -10,3 +10,14 @@ export async function loadDisplayMetrics(client: SupabaseClient): Promise<Displa
   if (error) throw new Error(`loadDisplayMetrics: ${error.message}`);
   return parseDisplayMetrics(data?.value);
 }
+
+export async function saveDisplayMetrics(
+  client: SupabaseClient,
+  metrics: DisplayMetrics,
+): Promise<DisplayMetrics> {
+  const { error } = await client
+    .from("site_settings")
+    .upsert({ key: "display_metrics", value: metrics }, { onConflict: "key" });
+  if (error) throw new Error(`saveDisplayMetrics: ${error.message}`);
+  return metrics;
+}

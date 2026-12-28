@@ -47,6 +47,14 @@ export default async function AdminLayout({
                 Серверы и модерация
               </Link>
             </li>
+            <li>
+              <Link
+                href="/admin/settings"
+                className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:border-secondary hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+              >
+                Настройки
+              </Link>
+            </li>
           </ul>
         </nav>
       </header>

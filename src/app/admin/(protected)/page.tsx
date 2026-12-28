@@ -77,12 +77,19 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
         </Card>
-        <Card className="space-y-2">
+        <Card className="flex flex-col gap-2">
           <h2 className="text-base font-semibold text-foreground">Настройки</h2>
           <p className="text-sm text-muted">
             Управление тем, какие метрики показывать на публичных страницах.
           </p>
-          <p className="text-xs font-medium text-secondary">Раздел скоро появится</p>
+          <div className="mt-auto pt-1">
+            <Link
+              href="/admin/settings"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
+            >
+              Настроить отображение
+            </Link>
+          </div>
         </Card>
         <Card className="space-y-2">
           <h2 className="text-base font-semibold text-foreground">API-ключи</h2>

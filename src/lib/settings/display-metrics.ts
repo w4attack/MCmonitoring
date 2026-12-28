@@ -14,6 +14,34 @@ export const DEFAULT_DISPLAY_METRICS: DisplayMetrics = {
   lastCheck: true,
 };
 
+export const DISPLAY_METRIC_OPTIONS = [
+  {
+    key: "uptime",
+    label: "Аптайм",
+    description: "Процент доступности сервера в каталоге и на графиках.",
+  },
+  {
+    key: "avgPlayers",
+    label: "Средний онлайн",
+    description: "Среднее число игроков в каталоге и на графиках.",
+  },
+  {
+    key: "peakPlayers",
+    label: "Пик онлайна",
+    description: "Максимальное число игроков на графиках сервера.",
+  },
+  {
+    key: "playersCount",
+    label: "Игроки онлайн",
+    description: "Текущее число игроков в каталоге и на странице сервера.",
+  },
+  {
+    key: "lastCheck",
+    label: "Последняя проверка",
+    description: "Время последней проверки на странице сервера.",
+  },
+] as const satisfies readonly { key: keyof DisplayMetrics; label: string; description: string }[];
+
 const KEYS = [
   "uptime",
   "avgPlayers",
