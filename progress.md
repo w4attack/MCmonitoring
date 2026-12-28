@@ -3,9 +3,9 @@
 
 ## Current state
 - Project: MCmonitoring | Phase: 3 Dev | Autonomy: B
-- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-022
+- Current milestone: M2 (in progress, Owner approved M1) | Current task: T-023
 - Last commit: see `git log` | Last stable tag: stable-M1
-- Tests: 97 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
+- Tests: 125 passed / 0 failed (as of 2026-12-28) + live schema/RLS check passed + live cron smoke passed (401 without secret, 200 with secret)
 
 ## Tasks
 | ID | Name | Status | Commit |
@@ -22,8 +22,8 @@
 | T-016 | Cron endpoint + GitHub Actions | done | see git log |
 | T-020 | Design system basics | done | see git log |
 | T-021 | Catalog page | done | see git log |
-| T-022 | Server page | todo | — |
-| T-023 | Graphs | todo | — |
+| T-022 | Server page | done | see git log |
+| T-023 | Graphs | in progress | — |
 | T-024 | Voting API | todo | — |
 | T-025 | Add-server form | todo | — |
 | T-026 | SEO basics | todo | — |
@@ -41,7 +41,7 @@
 | T-950 | Final README + handover + v1.0.0 | todo | — |
 
 ## Next steps (max 3)
-1. M2: T-022 server page `/server/{slug}` → T-023 graphs → T-024 voting API.
+1. M2: T-023 graphs on server page (day/week/month switch, uptime/avg/peak, no-data, `display_metrics`) → T-024 voting rate limit/concurrency hardening.
 2. M2 rest: T-025 add-server form → T-026 SEO basics → M2 gate (tag `stable-M2`).
 3. Deploy stage (T-940): add GitHub Actions secrets `SITE_URL` and `CRON_SECRET`; verify live cron + API.
 
@@ -52,18 +52,19 @@
 
 ## Known issues
 - Owner's home folder `C:\Users\msale` is itself a Git repo (no commits). Project must get its own `.git` in `C:\Users\msale\Desktop\MCmonitoring` to avoid committing unrelated files.
-- Browser prefetch is disabled on links to not-yet-built routes (`/add`, `/api-docs`, `/server/{slug}`) to avoid 404 prefetch console noise; revisit after T-022/T-025/T-035. Site has no favicon yet (planned with SEO T-026).
+- Browser prefetch is disabled on links to not-yet-built routes (`/add`, `/api-docs`) to avoid 404 prefetch console noise; revisit after T-025/T-035. Site has no favicon yet (planned with SEO T-026); browser console shows one 404 for `/favicon.ico`. `/server/[slug]/loading.tsx` is intentionally absent because a streamed loading boundary caused `notFound()` to return HTTP 200; server pages return HTTP 404 directly for missing/non-approved slugs.
 
 ## How to run (current)
 - Install: `npm install` · Run: `npm run dev` · Test: `npm test` · Check: `npm run lint; npm run typecheck; npm run build`
 
 ## Handoff block (for a new chat or another model)
 - Read first: `agents.md`, `progress.md`, `plan.md`, `spec.md`, `decisions.md`.
-- Where we stopped: M2 in progress — T-020 design system + T-021 catalog page `/` done (`src/lib/catalog/*` pure query/card logic + Supabase repository, `src/components/catalog/{ServerCard,CatalogFilters,Pagination}.tsx`, catalog UI with search/filter/sort/pagination/empty states); next T-022 server page `/server/{slug}`.
+- Where we stopped: M2 in progress — T-020 design system, T-021 catalog page `/`, T-022 server page `/server/{slug}` done (server view/repository in `src/lib/server-page/*`, voting handler/API `src/lib/voting/*` + `src/app/api/votes/route.ts`, `src/components/server/{CopyIpButton,VoteButton}.tsx`, Russian `not-found.tsx`); next T-023 graphs on server page.
 - Do NOT: commit outside project folder; edit `spec.md` without permission; print `.env` secrets; hardcode palette colors outside theme tokens.
 - Watch out: kit folder `example VIBECODE kit/` is reference material, ignored by git; Windows PowerShell 5.1 (no `&&`); MCP tools may not be exposed in session — use `C:\Users\msale\AppData\Local\Temp\opencode\supa-mcp.mjs` if needed.
 
 ## Session log (newest first)
+- 2026-12-28 (agent): T-022 done — server page `/server/{slug}` with server info, status badge/waiting/offline/online states, copy-IP button, safe website/Discord links, MOTD, player count, vote card; voting API `POST /api/votes` with HMAC voter hash per UTC day, DB unique duplicate -> 409, functional UI; Russian 404 for missing/non-approved servers; `src/components/catalog/ServerCard.tsx` link prefetch restored. 125 tests green (17 new), lint/typecheck/build green. Browser check (Playwright Edge, 390×844 + 1440×900 with temporary seeded Supabase data, cleaned up) verified copy/vote/duplicate/reload, unchecked/offline servers, no horizontal overflow, HTTP 404 for pending/unknown slugs; console only expected 409 duplicate and missing favicon 404; temporarily added `loading.tsx` then removed it to preserve real HTTP 404. D-019 logged.
 - 2026-12-28 (agent): T-021 done — catalog logic (`src/lib/catalog/{types,params,query,cards,view,index}.ts`) + repository (`repository.ts`: paged approved servers and last-24h checks, admin client), catalog components (`ServerCard`, `CatalogFilters`, `Pagination`), home page `/` with search/edition/tag/online filters, sort, pagination, empty/error states. 97 tests green, lint/typecheck/build green. Visual check 390×844 and 1440×900 with temporary seeded Supabase data (3 servers, cleaned up after): no horizontal scroll, card states online/offline/unknown, filtered/empty/out-of-range states verified. Disabled prefetch for future routes to avoid prefetch 404s.
 - 2026-12-28 (agent): M2 started (Owner approved M1). T-020 done: palette tokens in Tailwind `@theme`, layout header/footer, UI kit (`Button`, `Badge`, `StatusBadge`, `Card`, `Input`, `Textarea`, `Select`, `Alert`, `EmptyState`, `Skeleton`), `/styleguide` preview, token/no-hardcoded-color tests. 76 tests green, build green; visual check at 390×844 and 1440×900 — no horizontal scroll.
 - 2026-12-28 (agent): M1 done — T-011 zod validation (`src/lib/validation/server-schema.ts`), T-012 Java ping, T-013 Bedrock ping, T-014 stats aggregation (`src/lib/stats/aggregate.ts`), T-015 check runner (`src/lib/monitoring/runner.ts`, `supabase-repository.ts`, `src/lib/supabase/admin.ts`), T-016 protected `POST /api/cron/check` + `.github/workflows/check-servers.yml`. 74 tests green, lint/typecheck/build green, live cron smoke (401/200) passed; tag `stable-M1`.

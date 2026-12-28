@@ -53,10 +53,10 @@
 - [x] **T-021** Catalog page `/`: server cards, search, filters (edition, tag, online only), sort (newest/players/uptime), pagination, empty state
   - Refs: FR-1 | Size: M | Parallel-safe: no | Depends on: T-010, T-011, T-014, T-020
   - Tests to write first: AC-1.1–AC-1.6 (query logic + component states).
-- [ ] **T-022** Server page `/server/{slug}`: info, copy IP, status badge, vote button, 404 handling, "waiting for first check"
+- [x] **T-022** Server page `/server/{slug}`: info, copy IP, status badge, vote button, 404 handling, "waiting for first check"
   - Refs: FR-2 | Size: M | Parallel-safe: no | Depends on: T-021
   - Tests to write first: AC-2.1, AC-2.3–AC-2.5; test vote API main cases.
-- [ ] **T-023** Graphs on server page: day/week/month switch, uptime/avg/peak charts, "нет данных" state, respect `display_metrics` settings
+- [~] **T-023** Graphs on server page: day/week/month switch, uptime/avg/peak charts, "нет данных" state, respect `display_metrics` settings
   - Refs: FR-2, FR-5 | Size: M | Parallel-safe: yes | Depends on: T-022
   - Tests to write first: AC-2.2, AC-7.x data mapping.
 - [ ] **T-024** Voting API + persistence: POST `/api/votes`, hash voter IP, unique per server/day, rate limit

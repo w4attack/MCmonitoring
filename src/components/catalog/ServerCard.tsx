@@ -12,11 +12,7 @@ export function ServerCard({ server }: { server: CatalogServerCardData }) {
     <Card className="flex h-full flex-col gap-3 transition-colors hover:border-secondary/60">
       <div className="flex items-start justify-between gap-2">
         <h2 className="min-w-0 break-words text-lg font-semibold leading-snug text-foreground">
-          <Link
-            href={`/server/${server.slug}`}
-            prefetch={false}
-            className="hover:text-primary"
-          >
+          <Link href={`/server/${server.slug}`} className="hover:text-primary">
             {server.name}
           </Link>
         </h2>

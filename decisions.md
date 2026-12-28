@@ -130,3 +130,9 @@
 - Context: FR-6 needs 5-min checks, idempotent re-runs, daily stats refresh, 30-day raw retention.
 - Decision: GitHub Actions cron calls `POST /api/cron/check` with `Authorization: Bearer CRON_SECRET` (repo secrets `SITE_URL`, `CRON_SECRET`); runner pings approved servers with concurrency 10 and 5 s timeout, upserts checks by `(server_id, bucket_at)` floored to 5 min, rebuilds `server_daily_stats` from stored checks for affected UTC days, deletes `server_checks.checked_at < now - 30 days`.
 - Status: active
+
+## D-019 Vote hash secret and T-022 scope
+- Date: 2026-12-28 | Decided by: agent (within approved plan) | Approved by Owner: no (non-blocking review at M2 gate)
+- Context: Voting needed by AC-2.5 for T-022; no dedicated vote secret existed in `.env`.
+- Decision: voter hash = HMAC-SHA256(`${ip}|${utcDay}`) with `VOTE_HASH_SECRET`, falling back to `SUPABASE_SERVICE_ROLE_KEY` if unset; duplicate protection via DB unique `(server_id, voter_hash, day)` -> HTTP 409 `already_voted`. Optional `VOTE_HASH_SECRET` documented in `.env.example`. Functional voting API built in T-022; T-024 remains for rate limiting, concurrency/edge hardening and extra tests. `/server/[slug]/loading.tsx` intentionally absent (streaming boundary made `notFound()` return HTTP 200); revisit only with a 404-preserving approach.
+- Status: active
