@@ -21,7 +21,7 @@
 > Milestone gate M0: tag `stable-M0`, report, approval (modes A/B).
 
 ## M1: Core logic and data layer
-- [ ] **T-010** Supabase schema migration: tables `servers`, `server_checks`, `server_daily_stats`, `votes`, `api_keys`, `api_usage_daily`, `site_settings` + indexes + RLS policies; document setup steps in README
+- [x] **T-010** Supabase schema migration: tables `servers`, `server_checks`, `server_daily_stats`, `votes`, `api_keys`, `api_usage_daily`, `site_settings` + indexes + RLS policies; document setup steps in README
   - Refs: spec §5 | Size: M | Parallel-safe: no | Depends on: T-002
   - Tests to write first: schema SQL applied locally/remotely; RLS smoke check via scripts (or SQL assertions).
   - Done when: migration applies cleanly; RLS blocks anonymous writes on `api_keys`/`site_settings`; admin email path works.

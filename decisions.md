@@ -96,12 +96,31 @@
 ## D-013 Pinned dependency versions (M0)
 - Date: 2026-12-28 | Decided by: agent (approved by Owner: yes as part of plan)
 - Context: Need working, pinned versions compatible with each other (Next 16, React 19, Tailwind 4, Vitest 5).
-- Decision: next 16.5.3, react/react-dom 19.3.1, typescript 5.9.3 (eslint-config-next requires <6.1), tailwindcss/@tailwindcss/postcss 4.3.5, vitest 5.1.2, eslint 10.17.0, eslint-config-next 16.5.3, @types/* latest; exact versions pinned in `package.json`.
+- Decision: next 16.5.3, react/react-dom 19.3.1, typescript 5.9.3 (eslint-config-next requires <6.1), tailwindcss/@tailwindcss/postcss 4.3.5, vitest 5.1.2, eslint 10.17.0 (superseded by D-015), eslint-config-next 16.5.3, @types/* latest; exact versions pinned in `package.json`.
 - Reason: verified `npm run build`, lint, typecheck and `npm test` pass; TypeScript 7 not used because eslint-config-next peer range is <6.1.
-- Status: active
+- Status: active (eslint version superseded by D-015)
 
 ## D-014 API CORS approved
 - Date: 2026-12-28 | Decided by: Owner | Approved by Owner: yes
 - Context: D-010 was pending Owner review at plan approval.
 - Decision: Owner approved spec and plan, including CORS `*` for GET API with API-key auth.
 - Status: active (confirms D-010)
+
+## D-015 M1 dependencies and ESLint version
+- Date: 2026-12-28 | Decided by: agent (approved by Owner: yes as part of plan)
+- Context: M1 needs zod for validation and @supabase/supabase-js for server-side DB access; ESLint 10 caused peer warnings with eslint-plugin-* (max ^9).
+- Decision: add `zod@4.6.7`, `@supabase/supabase-js@2.121.0` (exact); pin `eslint@9.39.5` instead of 10.17.0.
+- Reason: clean install, no peer conflicts; versions are in spec stack.
+- Status: active
+
+## D-016 Supabase legacy API keys
+- Date: 2026-12-28 | Decided by: agent | Approved by Owner: yes (Owner supplied keys)
+- Context: New `sb_secret_...` key returned 401 on REST/Auth admin; legacy JWT `anon` + `service_role` keys work.
+- Decision: use Supabase legacy anon + service_role keys in `.env` (names unchanged: `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`). Discard/revoke the earlier exposed sb_secret key.
+- Status: active
+
+## D-017 Applying migrations
+- Date: 2026-12-28 | Decided by: agent | Approved by Owner: yes (Owner said "сам сделай")
+- Context: Agent has Supabase MCP OAuth session; no SQL Editor copy-paste needed.
+- Decision: apply migrations via Supabase MCP `apply_migration`; verify with `scripts/verify-schema.mjs` (REST using anon/service keys).
+- Status: active
