@@ -25,7 +25,7 @@
   - Refs: spec §5 | Size: M | Parallel-safe: no | Depends on: T-002
   - Tests to write first: schema SQL applied locally/remotely; RLS smoke check via scripts (or SQL assertions).
   - Done when: migration applies cleanly; RLS blocks anonymous writes on `api_keys`/`site_settings`; admin email path works.
-- [ ] **T-011** Validation module (zod): server form, IP/port normalization, edition defaults, API params, slug generation
+- [x] **T-011** Validation module (zod): server form, IP/port normalization, edition defaults, API params, slug generation
   - Refs: FR-3, FR-8 | Size: M | Parallel-safe: yes | Depends on: T-002
   - Tests to write first: AC-3.1, AC-3.4 (normalization), AC-8.5, slug collision, invalid IPs/ports, tag count limits.
 - [ ] **T-012** Minecraft Java status ping: packet encode/decode + timeout handling (network isolated), unit tests with fixtures
