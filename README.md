@@ -50,6 +50,14 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 | `ADMIN_EMAIL` | Email allowed into admin panel | yes |
 | `NEXT_PUBLIC_SITE_URL` | Public site URL for SEO/links | yes |
 
+## Deployment
+- Live site: `https://mcmonitoring-gamma.vercel.app` (Vercel project `mcmonitoring-app`).
+- Production Vercel env: all variables above; `NEXT_PUBLIC_SITE_URL=https://mcmonitoring-gamma.vercel.app`.
+- GitHub repository: `https://github.com/w4attack/MCmonitoring`; Actions secrets: `SITE_URL` (production alias) and `CRON_SECRET`.
+- Deploy path: currently Vercel CLI from the local checkout. Vercel GitHub auto-deploy is not connected yet; add a GitHub Login Connection in the Vercel account/dashboard and link the repository if automatic deploys on push are wanted.
+- Rollback: Vercel dashboard → Deployments → previous deployment → Promote/Rollback, or redeploy a previous Git commit with the Vercel CLI. Database migrations are forward-only; restore from a Supabase backup if needed.
+- Do not use deployment-specific `*.vercel.app` URLs for public checks: they are protected by Vercel Authentication; use the production alias.
+
 ## Project structure
 ```
 spec.md / plan.md / agents.md / progress.md / decisions.md   — process docs
@@ -67,6 +75,7 @@ example VIBECODE kit/                                        — reference kit (
 `spec.md` (what), `plan.md` (order), `progress.md` (status), `decisions.md` (why), `agents.md` (rules for AI agents).
 
 ## Backup and restore
-- Source code: GitHub repository (pushed at deploy).
+- Source code: `https://github.com/w4attack/MCmonitoring` (also mirrored by local commits/tags).
+- Site: live at `https://mcmonitoring-gamma.vercel.app`; use Vercel instant rollback/deployments to restore a prior release.
 - Data: Supabase Postgres (backups via Supabase dashboard; export manually for now).
 - Secrets: stored in Vercel env vars + local `.env` (never committed).

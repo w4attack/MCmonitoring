@@ -41,3 +41,5 @@ data/local/
 
 # Reference kit (not part of the app)
 example VIBECODE kit/
+
+.vercel/
