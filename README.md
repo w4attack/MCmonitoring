@@ -9,9 +9,11 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 - Accounts needed at deploy time: GitHub, Supabase, Vercel (free tiers)
 
 ## Setup
-1. Clone/open this folder.
+1. Clone this repository and open the folder.
 2. `npm install`
-3. Copy `.env.example` to `.env` and fill in values (names only are listed in the example file).
+3. Create a Supabase project and run the migrations in `supabase/migrations/` in order (`0001`, `0002`, `0003`) in the Supabase SQL editor; create a Supabase Auth user with the email you will use for admin login.
+4. Copy `.env.example` to `.env` and fill in the values (names only are listed in the example file); set `ADMIN_EMAIL` to the admin user's email. For local development keep `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
+5. Run `npm run dev`, open `http://localhost:3000`, and sign in at `/admin/login` with the admin user's email/password.
 
 ## Run
 - Dev: `npm run dev` (http://localhost:3000)
@@ -72,7 +74,7 @@ example VIBECODE kit/                                        — reference kit (
 ```
 
 ## Docs
-`spec.md` (what), `plan.md` (order), `progress.md` (status), `decisions.md` (why), `agents.md` (rules for AI agents).
+`spec.md` (what), `plan.md` (order), `progress.md` (status), `decisions.md` (why), `agents.md` (rules for AI agents), `HANDOFF.md` (release handover and operational notes).
 
 ## Backup and restore
 - Source code: `https://github.com/w4attack/MCmonitoring` (also mirrored by local commits/tags).

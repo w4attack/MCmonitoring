@@ -102,7 +102,7 @@
 - [x] **T-932** Durable Postgres rate limiting + atomic daily stats RPC (`0003` migration), live schema/RPC verification (F3, F5, Q2)
   - Done when: `consume_rate_limit` and `refresh_server_daily_stats` are service-role only, RLS denies anon, full suite/lint/typecheck/build green, live prod smoke passes and temporary rows are cleaned up.
 - [x] **T-940** Deploy: GitHub repo + push, Supabase project setup, Vercel project + env vars, GitHub Actions cron secrets, verify live check + API
-- [ ] **T-950** Final README + handover note, tag `v1.0.0`
+- [x] **T-950** Final README + handover note, tag `v1.0.0`
 
 > Final gate: full suite, live URL works, report, tag `v1.0.0`.
 
