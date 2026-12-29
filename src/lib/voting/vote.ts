@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getClientIp } from "@/lib/http/client-ip";
+import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
 import { createSupabaseVoteRepository } from "./repository";
 import { getUtcDay } from "@/lib/utc";
@@ -64,14 +65,10 @@ export async function handleVote(request: Request, deps: VoteDeps = {}): Promise
     );
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return json({ error: "Некорректный запрос" }, 400);
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
-  const parsed = parseVoteInput(rawBody);
+  const parsed = parseVoteInput(body.value);
   if (!parsed.success) {
     return json({ error: "Некорректный идентификатор сервера" }, 400);
   }

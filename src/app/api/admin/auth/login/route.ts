@@ -2,16 +2,13 @@ import { NextResponse } from "next/server";
 import { ADMIN_SESSION_COOKIE, adminSessionCookieOptions } from "@/lib/auth/config";
 import { adminLoginErrorStatus, authenticateAdmin } from "@/lib/auth/service";
 import { createSupabaseAuthApi } from "@/lib/auth/supabase-rest";
+import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 
 export async function POST(request: Request): Promise<Response> {
-  let payload: unknown = null;
-  try {
-    payload = await request.json();
-  } catch {
-    payload = null;
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
-  const result = await authenticateAdmin(payload, { api: createSupabaseAuthApi() });
+  const result = await authenticateAdmin(body.value, { api: createSupabaseAuthApi() });
   if (result.status !== "success") {
     const body =
       result.status === "invalid_input"

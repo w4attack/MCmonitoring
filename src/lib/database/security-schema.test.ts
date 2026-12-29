@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const initSql = readFileSync(resolve(process.cwd(), "supabase/migrations/0001_init.sql"), "utf8");
+const usageSql = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/0002_api_usage_increment.sql"),
+  "utf8",
+);
+
+const tables = [
+  "servers",
+  "server_checks",
+  "server_daily_stats",
+  "votes",
+  "api_keys",
+  "api_usage_daily",
+  "site_settings",
+];
+
+describe("database security contracts", () => {
+  it("enables RLS on every public table", () => {
+    for (const table of tables) {
+      expect(initSql).toMatch(
+        new RegExp(`alter table public\\.${table} enable row level security;`),
+      );
+    }
+  });
+
+  it("revokes default table and sequence access from anon/authenticated", () => {
+    expect(initSql).toMatch(
+      /revoke all on all tables in schema public from anon, authenticated;/,
+    );
+    expect(initSql).toMatch(
+      /revoke all on all sequences in schema public from anon, authenticated;/,
+    );
+    expect(initSql).toMatch(/grant select on public\.servers to anon, authenticated;/);
+  });
+
+  it("keeps the usage-increment function security definer and service-role only", () => {
+    expect(usageSql).toMatch(/security definer/);
+    expect(usageSql).toMatch(/set search_path = public/);
+    expect(usageSql).toMatch(
+      /revoke all on function public\.increment_api_usage\(uuid, date\) from public;/,
+    );
+    expect(usageSql).toMatch(
+      /revoke all on function public\.increment_api_usage\(uuid, date\) from anon, authenticated;/,
+    );
+    expect(usageSql).toMatch(
+      /grant execute on function public\.increment_api_usage\(uuid, date\) to service_role;/,
+    );
+  });
+});

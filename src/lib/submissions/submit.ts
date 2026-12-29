@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { getClientIp } from "@/lib/http/client-ip";
+import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseServerForm, slugify } from "@/lib/validation/server-schema";
@@ -57,14 +58,10 @@ export async function handleSubmission(
     );
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return json({ error: "Некорректный запрос" }, 400);
-  }
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
-  const parsed = parseServerForm(rawBody);
+  const parsed = parseServerForm(body.value);
   if (!parsed.success) {
     return json(
       { error: "Проверьте правильность заполнения формы", errors: parsed.errors },

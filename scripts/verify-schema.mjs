@@ -52,6 +52,10 @@ async function req(path, { key, method = "GET", body } = {}) {
   return { status: res.status, data };
 }
 
+function denied(result) {
+  return result.status === 401 || result.status === 403;
+}
+
 const tables = [
   "servers",
   "server_checks",
@@ -81,22 +85,57 @@ const anonInsertServer = await req("/rest/v1/servers", {
 });
 report(
   "anon cannot insert servers",
-  anonInsertServer.status === 401 || anonInsertServer.status === 403,
+  denied(anonInsertServer),
   `status ${anonInsertServer.status}`,
 );
 
-for (const table of ["api_keys", "site_settings", "votes"]) {
+for (const table of [
+  "server_checks",
+  "server_daily_stats",
+  "api_usage_daily",
+  "api_keys",
+  "site_settings",
+  "votes",
+]) {
   const r = await req(`/rest/v1/${table}`, {
     key: anonKey,
     method: "POST",
     body: {},
   });
-  report(
-    `anon cannot insert ${table}`,
-    r.status === 401 || r.status === 403,
-    `status ${r.status}`,
-  );
+  report(`anon cannot insert ${table}`, denied(r), `status ${r.status}`);
 }
+
+for (const table of ["api_keys", "site_settings", "votes", "server_checks", "server_daily_stats", "api_usage_daily"]) {
+  const r = await req(`/rest/v1/${table}?select=*&limit=1`, { key: anonKey });
+  report(`anon cannot read ${table}`, denied(r), `status ${r.status}`);
+}
+
+const anonUpdate = await req("/rest/v1/servers?id=eq.00000000-0000-0000-0000-000000000000", {
+  key: anonKey,
+  method: "PATCH",
+  body: { name: "hacked" },
+});
+report("anon cannot update servers", denied(anonUpdate), `status ${anonUpdate.status}`);
+
+const anonDelete = await req("/rest/v1/servers?id=eq.00000000-0000-0000-0000-000000000000", {
+  key: anonKey,
+  method: "DELETE",
+});
+report("anon cannot delete servers", denied(anonDelete), `status ${anonDelete.status}`);
+
+const anonRpc = await req("/rest/v1/rpc/increment_api_usage", {
+  key: anonKey,
+  method: "POST",
+  body: {
+    p_key_id: "00000000-0000-0000-0000-000000000000",
+    p_day: "2026-01-01",
+  },
+});
+report(
+  "anon cannot execute increment_api_usage",
+  denied(anonRpc),
+  `status ${anonRpc.status}`,
+);
 
 const sets = await req("/rest/v1/site_settings?key=eq.display_metrics&select=key,value", {
   key: serviceKey,
@@ -107,6 +146,69 @@ report(
   hasSettings && sets.data[0].value?.uptime === true,
   `status ${sets.status}`,
 );
+
+const suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const approvedSlug = `verify-rls-approved-${suffix}`;
+const pendingSlug = `verify-rls-pending-${suffix}`;
+const tempServers = [
+  {
+    slug: approvedSlug,
+    name: "RLS Verify Approved",
+    ip: `rls-${suffix}-a.invalid`,
+    port: 25565,
+    edition: "java",
+    description: "Temporary row for the RLS verification script.",
+    tags: [],
+    contact_email: "rls-verify@example.invalid",
+    status: "approved",
+  },
+  {
+    slug: pendingSlug,
+    name: "RLS Verify Pending",
+    ip: `rls-${suffix}-p.invalid`,
+    port: 19132,
+    edition: "bedrock",
+    description: "Temporary row for the RLS verification script.",
+    tags: [],
+    contact_email: "rls-verify@example.invalid",
+    status: "pending",
+  },
+];
+
+let insertedAny = false;
+try {
+  for (const server of tempServers) {
+    const inserted = await req("/rest/v1/servers", {
+      key: serviceKey,
+      method: "POST",
+      body: server,
+    });
+    if (inserted.status !== 201) {
+      report(`service_role can insert temporary ${server.status} server`, false, `status ${inserted.status}`);
+    } else {
+      insertedAny = true;
+    }
+  }
+
+  if (insertedAny) {
+    const query = `/rest/v1/servers?select=slug,status&slug=in.(${approvedSlug},${pendingSlug})`;
+    const policyRead = await req(query, { key: anonKey });
+    const rows = Array.isArray(policyRead.data) ? policyRead.data : [];
+    const approvedVisible = rows.some((row) => row.slug === approvedSlug && row.status === "approved");
+    const pendingHidden = !rows.some((row) => row.slug === pendingSlug);
+    report(
+      "anon sees approved temp server but not pending temp server",
+      policyRead.status === 200 && approvedVisible && pendingHidden,
+      `status ${policyRead.status}, rows ${rows.map((row) => row.status).join(",") || "none"}`,
+    );
+  }
+} finally {
+  const cleanup = await req(`/rest/v1/servers?slug=in.(${approvedSlug},${pendingSlug})`, {
+    key: serviceKey,
+    method: "DELETE",
+  });
+  report("temporary RLS rows cleaned up", cleanup.status === 204 || cleanup.status === 200, `status ${cleanup.status}`);
+}
 
 console.log(failed === 0 ? "\nALL CHECKS PASSED" : `\n${failed} CHECK(S) FAILED`);
 process.exit(failed === 0 ? 0 : 1);

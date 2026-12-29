@@ -1,4 +1,5 @@
 import type { AdminApiAuthResult } from "@/lib/auth/service";
+import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createAdminServersRepository } from "./repository";
 import type { AdminServersRepository } from "./types";
@@ -34,16 +35,6 @@ async function authorizeRequest(
   return { authorized: true };
 }
 
-async function readJson(
-  request: Request,
-): Promise<{ ok: true; value: unknown } | { ok: false }> {
-  try {
-    return { ok: true, value: await request.json() };
-  } catch {
-    return { ok: false };
-  }
-}
-
 function notFoundResponse(): Response {
   return json({ error: "Сервер не найден." }, 404);
 }
@@ -61,8 +52,8 @@ export async function handleUpdateServer(
   if (!auth.authorized) return auth.response;
   if (!isServerId(id)) return notFoundResponse();
 
-  const body = await readJson(request);
-  if (!body.ok) return json({ error: "Некорректный запрос" }, 400);
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
   const parsed = parseAdminServerUpdateInput(body.value);
   if (!parsed.success) return invalidFormResponse(parsed.errors);
@@ -93,8 +84,8 @@ export async function handleSetFlags(
   if (!auth.authorized) return auth.response;
   if (!isServerId(id)) return notFoundResponse();
 
-  const body = await readJson(request);
-  if (!body.ok) return json({ error: "Некорректный запрос" }, 400);
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
   const parsed = parseFlagsInput(body.value);
   if (!parsed.success) return invalidFormResponse(parsed.errors);
@@ -119,8 +110,8 @@ export async function handleModerateServer(
   if (!auth.authorized) return auth.response;
   if (!isServerId(id)) return notFoundResponse();
 
-  const body = await readJson(request);
-  if (!body.ok) return json({ error: "Некорректный запрос" }, 400);
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
   const record =
     body.value !== null && typeof body.value === "object" && !Array.isArray(body.value)

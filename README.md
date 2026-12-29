@@ -26,7 +26,12 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 
 ## Database
 - Migration: `supabase/migrations/0001_init.sql` (applied on Supabase project via MCP).
-- Verify schema and RLS: `node scripts/verify-schema.mjs` (reads `.env`, never prints secrets).
+- Verify schema and RLS: `node scripts/verify-schema.mjs` (reads `.env`, never prints secrets; checks anon permissions, RPC access and the approved-only read policy with temporary rows cleaned up).
+
+## Security
+- Global security headers (CSP, `nosniff`, frame deny, referrer/permissions policies) and `X-Powered-By` disabled in `next.config.ts`.
+- JSON request bodies are capped at 64 KiB (`413` above the limit; malformed JSON `400`).
+- Supabase RLS is the authority: anon can read only approved servers; the service-role key stays server-side; cron requires constant-time Bearer secret check.
 
 ## Monitoring cron
 - Endpoint: `POST /api/cron/check` with header `Authorization: Bearer <CRON_SECRET>`.

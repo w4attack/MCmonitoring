@@ -52,13 +52,12 @@ function isValidIPv4(host: string): boolean {
 
 function isValidIPv6(host: string): boolean {
   if (!host.includes(":") || !/^[0-9a-f:.]+$/i.test(host)) return false;
-  const doubleColonCount = (host.match(/::/g) ?? []).length;
-  if (doubleColonCount > 1) return false;
-  const groups = host.split(":");
-  if (groups.some((g) => g.length > 4)) return false;
-  if (doubleColonCount === 0 && groups.length !== 8) return false;
-  if (doubleColonCount === 1 && groups.length > 9) return false;
-  return true;
+  try {
+    new URL(`http://[${host}]/`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function isValidHostname(host: string): boolean {
@@ -90,6 +89,7 @@ function isHttpUrl(value: string): boolean {
 const optionalUrlSchema = z
   .string()
   .trim()
+  .max(1000, "Ссылка: максимум 1000 символов")
   .optional()
   .transform((v) => (v === undefined || v === "" ? undefined : v))
   .refine((v) => v === undefined || isHttpUrl(v), "Некорректная ссылка (нужен http:// или https://)");
@@ -128,6 +128,7 @@ const serverSchema = z.object({
     .string({ error: "Укажите email" })
     .trim()
     .toLowerCase()
+    .max(254, "Email: максимум 254 символа")
     .refine(isValidEmail, "Некорректный email"),
   websiteUrl: optionalUrlSchema,
   discordUrl: optionalUrlSchema,

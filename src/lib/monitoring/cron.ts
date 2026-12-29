@@ -1,6 +1,7 @@
 import type { MonitoringRepository, RunChecksOptions, RunChecksSummary } from "@/lib/monitoring/runner";
 import { runChecks } from "@/lib/monitoring/runner";
 import { createSupabaseMonitoringRepository } from "@/lib/monitoring/supabase-repository";
+import { safeEqualString } from "@/lib/security/secrets";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export interface CronDeps {
@@ -19,8 +20,8 @@ export async function handleCronCheck(request: Request, deps: CronDeps = {}): Pr
     return json({ error: "CRON_SECRET is not configured" }, 500);
   }
 
-  const authorization = request.headers.get("authorization");
-  if (authorization !== `Bearer ${secret}`) {
+  const authorization = request.headers.get("authorization") ?? "";
+  if (!safeEqualString(authorization, `Bearer ${secret}`)) {
     return json({ error: "Unauthorized" }, 401);
   }
 

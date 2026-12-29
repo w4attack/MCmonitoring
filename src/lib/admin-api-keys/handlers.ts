@@ -1,5 +1,6 @@
 import type { AdminApiAuthResult } from "@/lib/auth/service";
 import { generateApiKey, type GeneratedApiKey } from "@/lib/api-keys";
+import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createAdminApiKeysRepository } from "./repository";
 import type { AdminApiKeysRepository } from "./types";
@@ -32,16 +33,6 @@ async function authorizeRequest(
   return { authorized: true };
 }
 
-async function readJson(
-  request: Request,
-): Promise<{ ok: true; value: unknown } | { ok: false }> {
-  try {
-    return { ok: true, value: await request.json() };
-  } catch {
-    return { ok: false };
-  }
-}
-
 export async function handleCreateApiKey(
   request: Request,
   deps: AdminApiKeysHandlerDeps,
@@ -49,8 +40,8 @@ export async function handleCreateApiKey(
   const auth = await authorizeRequest(deps.authorize);
   if (!auth.authorized) return auth.response;
 
-  const body = await readJson(request);
-  if (!body.ok) return json({ error: "Некорректный запрос" }, 400);
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
   const parsed = parseCreateApiKeyInput(body.value);
   if (!parsed.success) {

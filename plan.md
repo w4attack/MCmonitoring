@@ -96,7 +96,7 @@
 ## M-final: Polish, deploy, release
 - [x] **T-900** Edge-case sweep from `spec.md` §9 (tests for each)
 - [x] **T-910** Visual run on mobile (~390×844) + desktop viewports: scenarios S-1..S-4 (visitor paths), screenshots, console errors fixed
-- [ ] **T-920** Security pass: secrets scan, `.env.example` only names, input validation, RLS, dependency review, no debug leftovers
+- [x] **T-920** Security pass: secrets scan, `.env.example` only names, input validation, RLS, dependency review, no debug leftovers
 - [ ] **T-930** Independent review (new chat, `prompts/REVIEWER.md`); fix findings as new tasks
 - [ ] **T-940** Deploy: GitHub repo + push, Supabase project setup, Vercel project + env vars, GitHub Actions cron secrets, verify live check + API
 - [ ] **T-950** Final README + handover note, tag `v1.0.0`

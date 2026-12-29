@@ -1,4 +1,5 @@
 import type { AdminApiAuthResult } from "@/lib/auth/service";
+import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DisplayMetrics } from "./display-metrics";
 import { saveDisplayMetrics } from "./repository";
@@ -25,16 +26,6 @@ async function authorizeRequest(
   return { authorized: true };
 }
 
-async function readJson(
-  request: Request,
-): Promise<{ ok: true; value: unknown } | { ok: false }> {
-  try {
-    return { ok: true, value: await request.json() };
-  } catch {
-    return { ok: false };
-  }
-}
-
 export async function handleUpdateDisplaySettings(
   request: Request,
   deps: DisplaySettingsHandlerDeps,
@@ -42,8 +33,8 @@ export async function handleUpdateDisplaySettings(
   const auth = await authorizeRequest(deps.authorize);
   if (!auth.authorized) return auth.response;
 
-  const body = await readJson(request);
-  if (!body.ok) return json({ error: "Некорректный запрос" }, 400);
+  const body = await readJsonBody(request);
+  if (!body.ok) return readJsonErrorResponse(body.reason);
 
   const parsed = parseDisplayMetricsInput(body.value);
   if (!parsed.success) {
