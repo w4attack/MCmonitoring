@@ -97,7 +97,10 @@
 - [x] **T-900** Edge-case sweep from `spec.md` §9 (tests for each)
 - [x] **T-910** Visual run on mobile (~390×844) + desktop viewports: scenarios S-1..S-4 (visitor paths), screenshots, console errors fixed
 - [x] **T-920** Security pass: secrets scan, `.env.example` only names, input validation, RLS, dependency review, no debug leftovers
-- [ ] **T-930** Independent review (new chat, `prompts/REVIEWER.md`); fix findings as new tasks
+- [x] **T-930** Independent review (new chat, `prompts/REVIEWER.md`); findings F1–F7, missing tests and owner questions Q1–Q3 recorded
+- [x] **T-931** Fix review findings: Java ping absolute deadline/response caps, strict port validation, Bedrock source/IPv6, nested landmarks, logout tests, cron `maxDuration` (F1, F2, F4, F6, Q3)
+- [x] **T-932** Durable Postgres rate limiting + atomic daily stats RPC (`0003` migration), live schema/RPC verification (F3, F5, Q2)
+  - Done when: `consume_rate_limit` and `refresh_server_daily_stats` are service-role only, RLS denies anon, full suite/lint/typecheck/build green, live prod smoke passes and temporary rows are cleaned up.
 - [ ] **T-940** Deploy: GitHub repo + push, Supabase project setup, Vercel project + env vars, GitHub Actions cron secrets, verify live check + API
 - [ ] **T-950** Final README + handover note, tag `v1.0.0`
 

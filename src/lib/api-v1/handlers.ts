@@ -1,5 +1,6 @@
 import { hashApiKey } from "@/lib/api-keys";
-import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
+import { createDurableRateLimiter } from "@/lib/rate-limit/durable";
+import type { RateLimiter } from "@/lib/rate-limit/limiter";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUtcDay } from "@/lib/utc";
 import { parsePagination } from "./params";
@@ -15,7 +16,7 @@ const CORS_HEADERS = {
 } as const;
 
 const INTERNAL_ERROR = "Не удалось обработать запрос. Попробуйте позже.";
-const defaultRateLimiter = createMemoryRateLimiter(API_RATE_LIMIT);
+const defaultRateLimiter = createDurableRateLimiter(API_RATE_LIMIT, "api");
 
 export interface ApiV1HandlerDeps {
   createRepository?: () => ApiV1Repository;
@@ -76,13 +77,13 @@ async function authorizeRequest(
   }
 }
 
-function checkRateLimit(
+async function checkRateLimit(
   key: ApiKeyRecord,
   deps: ApiV1HandlerDeps,
   now: Date,
-): Response | null {
+): Promise<Response | null> {
   const limiter = deps.rateLimiter ?? defaultRateLimiter;
-  const result = limiter.check(`api-key:${key.id}`, now);
+  const result = await limiter.check(`api-key:${key.id}`, now);
   if (result.allowed) return null;
   return json(
     { error: "Превышен лимит запросов. Попробуйте позже.", code: "rate_limited" },
@@ -114,7 +115,7 @@ export async function handleListServers(
   if (!auth.ok) return auth.response;
 
   const now = (deps.now ?? (() => new Date()))();
-  const rateLimited = checkRateLimit(auth.key, deps, now);
+  const rateLimited = await checkRateLimit(auth.key, deps, now);
   if (rateLimited) return rateLimited;
 
   const { searchParams } = new URL(request.url);
@@ -146,7 +147,7 @@ export async function handleGetServer(
   if (!auth.ok) return auth.response;
 
   const now = (deps.now ?? (() => new Date()))();
-  const rateLimited = checkRateLimit(auth.key, deps, now);
+  const rateLimited = await checkRateLimit(auth.key, deps, now);
   if (rateLimited) return rateLimited;
 
   let result;

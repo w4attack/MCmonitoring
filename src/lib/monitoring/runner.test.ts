@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CheckResult } from "@/lib/minecraft/types";
 import { offlineResult } from "@/lib/minecraft/types";
 import type { DailyStatRow } from "@/lib/stats/aggregate";
@@ -230,6 +230,31 @@ describe("runChecks", () => {
     expect(repo.checks.get("s1|2026-12-28T12:00:00.000Z")?.online).toBe(false);
     expect(repo.checks.get("s2|2026-12-28T12:00:00.000Z")?.online).toBe(false);
     expect(repo.checks.get("s3|2026-12-28T12:00:00.000Z")?.online).toBe(true);
+  });
+
+  it("uses the repository atomic daily refresh instead of reading and upserting stats", async () => {
+    const base = new MemoryRepository([server("s1"), server("s2")]);
+    const refreshCalls: Array<[string, string]> = [];
+    const listSpy = vi.spyOn(base, "listChecksForDay");
+    const upsertSpy = vi.spyOn(base, "upsertDailyStats");
+    const repo = Object.assign(base, {
+      refreshDailyStats: async (serverId: string, day: string) => {
+        refreshCalls.push([serverId, day]);
+      },
+    });
+
+    await runChecks({
+      repository: repo,
+      now: () => NOW,
+      ping: async () => onlineResult(5),
+    });
+
+    expect(refreshCalls.sort()).toEqual([
+      ["s1", "2026-12-28"],
+      ["s2", "2026-12-28"],
+    ]);
+    expect(listSpy).not.toHaveBeenCalled();
+    expect(upsertSpy).not.toHaveBeenCalled();
   });
 
   it("deletes raw checks older than 30 days and keeps newer ones", async () => {

@@ -25,17 +25,19 @@ Public catalog and monitoring website for Minecraft servers (Java + Bedrock): se
 - Lint: `npm run lint`
 
 ## Database
-- Migration: `supabase/migrations/0001_init.sql` (applied on Supabase project via MCP).
-- Verify schema and RLS: `node scripts/verify-schema.mjs` (reads `.env`, never prints secrets; checks anon permissions, RPC access and the approved-only read policy with temporary rows cleaned up).
+- Migrations (applied on the Supabase project via MCP, in order): `0001_init.sql`, `0002_api_usage_increment.sql`, `0003_rate_limit_and_daily_stats_rpc.sql`.
+- Verify schema, RLS and service RPCs: `node scripts/verify-schema.mjs` (reads `.env`, never prints secrets; checks anon insert/read/RPC denial across sensitive tables/functions, approved-only read policy, service-role rate-limit/stats RPCs, and cleans up temporary rows).
 
 ## Security
 - Global security headers (CSP, `nosniff`, frame deny, referrer/permissions policies) and `X-Powered-By` disabled in `next.config.ts`.
 - JSON request bodies are capped at 64 KiB (`413` above the limit; malformed JSON `400`).
 - Supabase RLS is the authority: anon can read only approved servers; the service-role key stays server-side; cron requires constant-time Bearer secret check.
+- Vote, submission and public API rate limits are enforced through the shared Postgres `consume_rate_limit` RPC (`rate_limit_hits`, service-role only); the in-memory limiter is used only in tests or as a logged fallback when the database is unavailable.
+- Daily stats are rebuilt atomically from `server_checks` by the `refresh_server_daily_stats` RPC, avoiding cron overlap races.
 
 ## Monitoring cron
-- Endpoint: `POST /api/cron/check` with header `Authorization: Bearer <CRON_SECRET>`.
-- Workflow: `.github/workflows/check-servers.yml` runs every 5 minutes and calls the endpoint.
+- Endpoint: `POST /api/cron/check` with header `Authorization: Bearer <CRON_SECRET>`; route sets `maxDuration = 60` for Vercel function time limits.
+- Workflow: `.github/workflows/check-servers.yml` runs every 5 minutes and calls the endpoint with `curl --max-time 55`.
 - GitHub repository secrets required: `SITE_URL` (deployed site base URL) and `CRON_SECRET` (same value as env).
 
 ## Environment variables

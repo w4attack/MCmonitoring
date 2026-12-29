@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { getClientIp } from "@/lib/http/client-ip";
 import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
-import { createMemoryRateLimiter, type RateLimiter } from "@/lib/rate-limit/limiter";
+import { createDurableRateLimiter } from "@/lib/rate-limit/durable";
+import type { RateLimiter } from "@/lib/rate-limit/limiter";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseServerForm, slugify } from "@/lib/validation/server-schema";
 import { createSupabaseSubmissionRepository } from "./repository";
@@ -18,7 +19,7 @@ export interface SubmissionDeps {
 
 export const SUBMISSION_RATE_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 } as const;
 
-const defaultRateLimiter = createMemoryRateLimiter(SUBMISSION_RATE_LIMIT);
+const defaultRateLimiter = createDurableRateLimiter(SUBMISSION_RATE_LIMIT, "submission");
 
 const DUPLICATE_MESSAGE = "Сервер с таким IP и портом уже добавлен.";
 
@@ -49,7 +50,7 @@ export async function handleSubmission(
 ): Promise<Response> {
   const now = (deps.now ?? (() => new Date()))();
   const ip = (deps.getClientIp ?? getClientIp)(request.headers);
-  const limit = (deps.rateLimiter ?? defaultRateLimiter).check(ip, now);
+  const limit = await (deps.rateLimiter ?? defaultRateLimiter).check(ip, now);
   if (!limit.allowed) {
     return json(
       { error: "Слишком много заявок. Попробуйте позже.", code: "rate_limited" },

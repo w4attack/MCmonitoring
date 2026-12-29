@@ -33,6 +33,7 @@ export interface MonitoringRepository {
   saveChecks(rows: CheckRow[]): Promise<void>;
   listChecksForDay(serverId: string, day: string): Promise<CheckSample[]>;
   upsertDailyStats(rows: Array<DailyStatRow & { serverId: string }>): Promise<void>;
+  refreshDailyStats?(serverId: string, day: string): Promise<void>;
   deleteChecksBefore(cutoff: Date): Promise<number>;
 }
 
@@ -144,16 +145,22 @@ export async function runChecks(options: RunChecksOptions): Promise<RunChecksSum
     affectedDays.set(`${row.serverId}|${day}`, { serverId: row.serverId, day });
   }
 
-  const dailyRows: Array<DailyStatRow & { serverId: string }> = [];
-  for (const { serverId, day } of affectedDays.values()) {
-    const samples = await repository.listChecksForDay(serverId, day);
-    const daily = buildDailyStats(samples).find((row) => row.day === day);
-    if (daily) {
-      dailyRows.push({ serverId, ...daily });
+  if (repository.refreshDailyStats) {
+    for (const { serverId, day } of affectedDays.values()) {
+      await repository.refreshDailyStats(serverId, day);
     }
-  }
-  if (dailyRows.length > 0) {
-    await repository.upsertDailyStats(dailyRows);
+  } else {
+    const dailyRows: Array<DailyStatRow & { serverId: string }> = [];
+    for (const { serverId, day } of affectedDays.values()) {
+      const samples = await repository.listChecksForDay(serverId, day);
+      const daily = buildDailyStats(samples).find((row) => row.day === day);
+      if (daily) {
+        dailyRows.push({ serverId, ...daily });
+      }
+    }
+    if (dailyRows.length > 0) {
+      await repository.upsertDailyStats(dailyRows);
+    }
   }
 
   const cutoff = new Date(runStartedAt.getTime() - retentionDays * DAY_MS);

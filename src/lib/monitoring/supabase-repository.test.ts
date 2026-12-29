@@ -148,6 +148,26 @@ describe("createSupabaseMonitoringRepository", () => {
     ).rejects.toThrow("upsertDailyStats: boom");
   });
 
+  it("refreshes daily stats atomically through the RPC and surfaces errors", async () => {
+    const rpc = vi.fn(async () => ({ error: null }));
+    const client = { rpc } as unknown as SupabaseClient;
+    const repository = createSupabaseMonitoringRepository(client);
+
+    await repository.refreshDailyStats?.("s1", "2026-12-28");
+
+    expect(rpc).toHaveBeenCalledWith("refresh_server_daily_stats", {
+      p_server_id: "s1",
+      p_day: "2026-12-28",
+    });
+
+    const failing = {
+      rpc: vi.fn(async () => ({ error: { message: "boom" } })),
+    } as unknown as SupabaseClient;
+    await expect(
+      createSupabaseMonitoringRepository(failing).refreshDailyStats?.("s1", "2026-12-28"),
+    ).rejects.toThrow("refreshDailyStats: boom");
+  });
+
   it("deletes checks before the cutoff and returns the deleted count", async () => {
     const lt = vi.fn(async () => ({ error: null, count: 3 }));
     const builder = { delete: vi.fn(() => builder), lt };

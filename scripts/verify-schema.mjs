@@ -1,4 +1,4 @@
-// Verifies the Supabase schema and RLS after applying supabase/migrations/0001_init.sql.
+// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0003).
 // Usage: node scripts/verify-schema.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY from .env
 // Never prints secret values.
@@ -64,6 +64,7 @@ const tables = [
   "api_keys",
   "api_usage_daily",
   "site_settings",
+  "rate_limit_hits",
 ];
 
 for (const table of tables) {
@@ -96,6 +97,7 @@ for (const table of [
   "api_keys",
   "site_settings",
   "votes",
+  "rate_limit_hits",
 ]) {
   const r = await req(`/rest/v1/${table}`, {
     key: anonKey,
@@ -105,7 +107,7 @@ for (const table of [
   report(`anon cannot insert ${table}`, denied(r), `status ${r.status}`);
 }
 
-for (const table of ["api_keys", "site_settings", "votes", "server_checks", "server_daily_stats", "api_usage_daily"]) {
+for (const table of ["api_keys", "site_settings", "votes", "server_checks", "server_daily_stats", "api_usage_daily", "rate_limit_hits"]) {
   const r = await req(`/rest/v1/${table}?select=*&limit=1`, { key: anonKey });
   report(`anon cannot read ${table}`, denied(r), `status ${r.status}`);
 }
@@ -136,6 +138,79 @@ report(
   denied(anonRpc),
   `status ${anonRpc.status}`,
 );
+
+const anonRateLimit = await req("/rest/v1/rpc/consume_rate_limit", {
+  key: anonKey,
+  method: "POST",
+  body: { p_key: "verify-anon", p_limit: 1, p_window_seconds: 60 },
+});
+report(
+  "anon cannot execute consume_rate_limit",
+  denied(anonRateLimit),
+  `status ${anonRateLimit.status}`,
+);
+
+const anonRefreshStats = await req("/rest/v1/rpc/refresh_server_daily_stats", {
+  key: anonKey,
+  method: "POST",
+  body: {
+    p_server_id: "00000000-0000-0000-0000-000000000000",
+    p_day: "2026-01-01",
+  },
+});
+report(
+  "anon cannot execute refresh_server_daily_stats",
+  denied(anonRefreshStats),
+  `status ${anonRefreshStats.status}`,
+);
+
+const rateLimitKey = `verify-rate-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+try {
+  const firstRate = await req("/rest/v1/rpc/consume_rate_limit", {
+    key: serviceKey,
+    method: "POST",
+    body: { p_key: rateLimitKey, p_limit: 1, p_window_seconds: 60 },
+  });
+  const secondRate = await req("/rest/v1/rpc/consume_rate_limit", {
+    key: serviceKey,
+    method: "POST",
+    body: { p_key: rateLimitKey, p_limit: 1, p_window_seconds: 60 },
+  });
+  const firstRow = Array.isArray(firstRate.data) ? firstRate.data[0] : firstRate.data;
+  const secondRow = Array.isArray(secondRate.data) ? secondRate.data[0] : secondRate.data;
+  report(
+    "service_role consume_rate_limit allows first request and blocks second",
+    firstRate.status === 200 &&
+      firstRow?.allowed === true &&
+      secondRate.status === 200 &&
+      secondRow?.allowed === false,
+    `status ${firstRate.status}/${secondRate.status}`,
+  );
+
+  const refresh = await req("/rest/v1/rpc/refresh_server_daily_stats", {
+    key: serviceKey,
+    method: "POST",
+    body: {
+      p_server_id: "00000000-0000-0000-0000-000000000000",
+      p_day: "2026-01-01",
+    },
+  });
+  report(
+    "service_role can execute refresh_server_daily_stats",
+    refresh.status === 200 || refresh.status === 204,
+    `status ${refresh.status}`,
+  );
+} finally {
+  const cleanupRate = await req(
+    `/rest/v1/rate_limit_hits?key=eq.${encodeURIComponent(rateLimitKey)}`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  report(
+    "temporary rate limit rows cleaned up",
+    cleanupRate.status === 200 || cleanupRate.status === 204,
+    `status ${cleanupRate.status}`,
+  );
+}
 
 const sets = await req("/rest/v1/site_settings?key=eq.display_metrics&select=key,value", {
   key: serviceKey,

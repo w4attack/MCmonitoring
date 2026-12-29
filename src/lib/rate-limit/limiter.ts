@@ -7,19 +7,27 @@ export type RateLimitResult =
   | { allowed: true; remaining: number; retryAfterSeconds: 0 }
   | { allowed: false; remaining: 0; retryAfterSeconds: number };
 
-export interface RateLimiter {
+export interface SyncRateLimiter {
   check(key: string, now?: Date): RateLimitResult;
+}
+
+export interface RateLimiter {
+  check(key: string, now?: Date): RateLimitResult | Promise<RateLimitResult>;
 }
 
 const SWEEP_EVERY = 500;
 
-export function createMemoryRateLimiter(policy: RateLimitPolicy): RateLimiter {
+export function validateRateLimitPolicy(policy: RateLimitPolicy): void {
   if (!Number.isInteger(policy.limit) || policy.limit < 1) {
     throw new RangeError("Rate limit must be a positive integer");
   }
   if (!Number.isFinite(policy.windowMs) || policy.windowMs <= 0) {
     throw new RangeError("Rate limit window must be a positive number");
   }
+}
+
+export function createMemoryRateLimiter(policy: RateLimitPolicy): SyncRateLimiter {
+  validateRateLimitPolicy(policy);
 
   const hits = new Map<string, number[]>();
   let checksSinceSweep = 0;

@@ -100,6 +100,14 @@ export function createSupabaseMonitoringRepository(client: SupabaseClient): Moni
       if (error) throw new Error(`upsertDailyStats: ${error.message}`);
     },
 
+    async refreshDailyStats(serverId, day): Promise<void> {
+      const { error } = await client.rpc("refresh_server_daily_stats", {
+        p_server_id: serverId,
+        p_day: day,
+      });
+      if (error) throw new Error(`refreshDailyStats: ${error.message}`);
+    },
+
     async deleteChecksBefore(cutoff): Promise<number> {
       const { error, count } = await client
         .from("server_checks")
