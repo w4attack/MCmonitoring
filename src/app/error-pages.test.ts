@@ -29,6 +29,7 @@ describe("custom Russian error pages", () => {
     expect(html).toContain("Страница не найдена");
     expect(html).toContain("Вернуться в каталог");
     expect(html).toContain('href="/"');
+    expect(html).not.toContain("<main");
   });
 
   it("renders the 500 page with retry and catalog actions", () => {
@@ -41,5 +42,6 @@ describe("custom Russian error pages", () => {
     expect(html).toContain("Не удалось загрузить страницу");
     expect(html).toContain("Вернуться в каталог");
     expect(html).toContain('href="/"');
+    expect(html).not.toContain("<main");
   });
 });

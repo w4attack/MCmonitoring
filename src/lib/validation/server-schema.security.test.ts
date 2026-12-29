@@ -24,6 +24,20 @@ describe("server form security limits", () => {
     }
   });
 
+  it("rejects non-string and non-number port values", () => {
+    for (const port of [true, false, [25565], { value: 25565 }, "12abc", "1e3", "0x10"]) {
+      const result = parseServerForm({ ...validInput, port });
+      expect(result.success, String(port)).toBe(false);
+      if (!result.success) expect(result.errors.port).toBeTruthy();
+    }
+  });
+
+  it("accepts strict numeric and digit-string ports", () => {
+    for (const port of [1, 25565, "19132", " 19132 "]) {
+      expect(parseServerForm({ ...validInput, port }).success, String(port)).toBe(true);
+    }
+  });
+
   it("rejects an email longer than 254 characters", () => {
     const email = `${"a".repeat(245)}@example.com`;
     expect(email.length).toBeGreaterThan(254);

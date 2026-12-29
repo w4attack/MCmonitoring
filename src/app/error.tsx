@@ -16,7 +16,7 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 px-4 py-16 text-center sm:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 px-4 py-16 text-center sm:px-6">
       <p className="text-sm font-semibold text-offline">Ошибка</p>
       <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
         Что-то пошло не так
@@ -30,6 +30,6 @@ export default function ErrorPage({
           Вернуться в каталог
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

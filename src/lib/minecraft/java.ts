@@ -3,6 +3,8 @@ import type { CheckResult } from "./types";
 import { offlineResult } from "./types";
 
 const DEFAULT_PROTOCOL_VERSION = 767;
+export const MAX_STATUS_PACKET_BYTES = 64 * 1024;
+const MAX_STATUS_RESPONSE_BYTES = MAX_STATUS_PACKET_BYTES + 5;
 
 class IncompletePacketError extends Error {
   constructor() {
@@ -89,6 +91,7 @@ export function buildStatusRequest(host: string, port: number, protocolVersion =
 
 export function decodeStatusResponse(buf: Buffer): { rawJson: string; packetLength: number } {
   const packetLength = readVarInt(buf, 0);
+  if (packetLength.value > MAX_STATUS_PACKET_BYTES) throw new Error("Status packet is too big");
   const packetEnd = packetLength.bytesRead + packetLength.value;
   if (packetEnd > buf.length) throw new IncompletePacketError();
 
@@ -153,13 +156,15 @@ export function pingJava(host: string, port: number, timeoutMs = 5000): Promise<
 
     const socket = net.createConnection({ host, port });
 
-    const finish = (result: CheckResult) => {
+    function finish(result: CheckResult) {
       if (settled) return;
       settled = true;
+      clearTimeout(deadline);
       socket.destroy();
       resolve(result);
-    };
+    }
 
+    const deadline = setTimeout(() => finish(offlineResult(null)), timeoutMs);
     socket.setTimeout(timeoutMs);
 
     socket.on("connect", () => {
@@ -168,6 +173,10 @@ export function pingJava(host: string, port: number, timeoutMs = 5000): Promise<
 
     socket.on("data", (chunk: Buffer) => {
       buffer = Buffer.concat([buffer, chunk]);
+      if (buffer.length > MAX_STATUS_RESPONSE_BYTES) {
+        finish(offlineResult(null));
+        return;
+      }
       try {
         const { rawJson } = decodeStatusResponse(buffer);
         const status = parseJavaStatus(rawJson);

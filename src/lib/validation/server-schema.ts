@@ -105,11 +105,21 @@ const serverSchema = z.object({
     .trim()
     .toLowerCase()
     .refine(isValidHost, "Некорректный IP или домен"),
-  port: z.coerce
-    .number({ error: "Порт должен быть числом" })
-    .int("Порт должен быть целым числом")
-    .min(1, "Порт от 1 до 65535")
-    .max(65535, "Порт от 1 до 65535"),
+  port: z.preprocess(
+    (value) => {
+      if (typeof value === "number") return value;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (/^\d+$/.test(trimmed)) return Number(trimmed);
+      }
+      return value;
+    },
+    z
+      .number({ error: "Порт должен быть числом" })
+      .int("Порт должен быть целым числом")
+      .min(1, "Порт от 1 до 65535")
+      .max(65535, "Порт от 1 до 65535"),
+  ),
   edition: z.enum(EDITIONS, { error: "Выберите издание: Java или Bedrock" }),
   description: z
     .string({ error: "Добавьте описание" })

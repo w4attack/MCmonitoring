@@ -71,12 +71,12 @@ export default async function ServerPage({ params }: ServerPageProps) {
 
   if (failed) {
     return (
-      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         {backLink}
         <Alert variant="error" title="Не удалось загрузить сервер">
           Сервис временно недоступен. Попробуйте обновить страницу чуть позже.
         </Alert>
-      </main>
+      </div>
     );
   }
 
@@ -89,7 +89,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
   const { websiteUrl, discordUrl } = view.links;
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
       {backLink}
 
       <header className="space-y-3">
@@ -231,6 +231,6 @@ export default async function ServerPage({ params }: ServerPageProps) {
           </Card>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

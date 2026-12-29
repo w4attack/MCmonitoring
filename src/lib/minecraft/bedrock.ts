@@ -1,4 +1,5 @@
 import dgram from "node:dgram";
+import net from "node:net";
 import type { CheckResult } from "./types";
 import { offlineResult } from "./types";
 
@@ -65,11 +66,16 @@ export function parseBedrockStatus(serverIdString: string): {
   };
 }
 
+export function bedrockSocketType(host: string): "udp4" | "udp6" {
+  return net.isIP(host) === 6 ? "udp6" : "udp4";
+}
+
 export function pingBedrock(host: string, port = 19132, timeoutMs = 5000): Promise<CheckResult> {
   return new Promise((resolve) => {
     const startedAt = Date.now();
-    const socket = dgram.createSocket("udp4");
+    const socket = dgram.createSocket(bedrockSocketType(host));
     let settled = false;
+    let remote: { address?: string; port?: number } | undefined;
 
     const finish = (result: CheckResult) => {
       if (settled) return;
@@ -87,7 +93,8 @@ export function pingBedrock(host: string, port = 19132, timeoutMs = 5000): Promi
 
     socket.on("error", () => finish(offlineResult(null)));
 
-    socket.on("message", (msg) => {
+    socket.on("message", (msg, rinfo) => {
+      if (!remote || rinfo.port !== remote.port || rinfo.address !== remote.address) return;
       try {
         const pong = decodeBedrockPong(msg);
         const status = parseBedrockStatus(pong.serverIdString);
@@ -104,8 +111,16 @@ export function pingBedrock(host: string, port = 19132, timeoutMs = 5000): Promi
       }
     });
 
-    socket.send(encodeBedrockPing(Date.now()), port, host, (error) => {
-      if (error) finish(offlineResult(null));
+    socket.connect(port, host, () => {
+      try {
+        remote = socket.remoteAddress();
+      } catch {
+        finish(offlineResult(null));
+        return;
+      }
+      socket.send(encodeBedrockPing(Date.now()), (error) => {
+        if (error) finish(offlineResult(null));
+      });
     });
   });
 }

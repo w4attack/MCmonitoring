@@ -7,6 +7,7 @@ import {
   decodeVarInt,
   encodeString,
   encodeVarInt,
+  MAX_STATUS_PACKET_BYTES,
   parseJavaMotd,
   parseJavaStatus,
   pingJava,
@@ -128,6 +129,12 @@ describe("status response decoding", () => {
     expect(() => decodeStatusResponse(frame.subarray(0, frame.length - 5))).toThrow();
   });
 
+  it("rejects a status packet larger than the configured cap", () => {
+    const payload = Buffer.alloc(MAX_STATUS_PACKET_BYTES + 1);
+    const frame = Buffer.concat([encodeVarInt(payload.length), payload]);
+    expect(() => decodeStatusResponse(frame)).toThrow();
+  });
+
   it("parses players, version and motd", () => {
     const status = parseJavaStatus(json);
     expect(status.playersOnline).toBe(5);
@@ -173,6 +180,43 @@ describe("pingJava network", () => {
     const result = await pingJava("127.0.0.1", port, 200);
     expect(result.online).toBe(false);
     expect(result.playersOnline).toBeNull();
+  });
+
+  it("returns offline when a server drips bytes to keep the connection alive", async () => {
+    const slowJson = JSON.stringify({ description: "slow-drip-response" });
+    const frame = buildStatusFrame(slowJson);
+    const { port } = await listen((socket) => {
+      socket.once("data", () => {
+        let offset = 0;
+        const timer = setInterval(() => {
+          if (socket.destroyed || offset >= frame.length) {
+            clearInterval(timer);
+            return;
+          }
+          socket.write(frame.subarray(offset, offset + 1));
+          offset += 1;
+        }, 25);
+        socket.on("close", () => clearInterval(timer));
+      });
+    });
+    const startedAt = Date.now();
+    const result = await pingJava("127.0.0.1", port, 120);
+    expect(result.online).toBe(false);
+    expect(Date.now() - startedAt).toBeLessThan(500);
+  });
+
+  it("returns offline for an oversized status response", async () => {
+    const bigJson = JSON.stringify({
+      players: { online: 1, max: 2 },
+      description: "x".repeat(MAX_STATUS_PACKET_BYTES + 1024),
+    });
+    const { port } = await listen((socket) => {
+      socket.once("data", () => {
+        socket.write(buildStatusFrame(bigJson));
+      });
+    });
+    const result = await pingJava("127.0.0.1", port, 1500);
+    expect(result.online).toBe(false);
   });
 
   it("returns offline when connection is refused", async () => {

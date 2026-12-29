@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   BEDROCK_MAGIC,
   BEDROCK_PONG_ID,
+  bedrockSocketType,
   decodeBedrockPong,
   encodeBedrockPing,
   parseBedrockStatus,
@@ -46,6 +47,15 @@ function startUdpServer(handler: (msg: Buffer, rinfo: dgram.RemoteInfo, socket: 
     });
   });
 }
+
+describe("bedrockSocketType", () => {
+  it("uses udp6 for IPv6 literals and udp4 otherwise", () => {
+    expect(bedrockSocketType("2001:db8::1")).toBe("udp6");
+    expect(bedrockSocketType("::1")).toBe("udp6");
+    expect(bedrockSocketType("127.0.0.1")).toBe("udp4");
+    expect(bedrockSocketType("mc.example.com")).toBe("udp4");
+  });
+});
 
 describe("encodeBedrockPing", () => {
   it("encodes id, timestamp, magic and guid", () => {
@@ -130,6 +140,18 @@ describe("pingBedrock network", () => {
     const result = await pingBedrock("127.0.0.1", port, 200);
     expect(result.online).toBe(false);
     expect(result.playersOnline).toBeNull();
+  });
+
+  it("ignores a valid pong sent from a different source", async () => {
+    const { port } = await startUdpServer((_msg, rinfo) => {
+      const spoof = dgram.createSocket("udp4");
+      sockets.push(spoof);
+      spoof.bind(0, "127.0.0.1", () => {
+        spoof.send(buildPong(), rinfo.port, rinfo.address);
+      });
+    });
+    const result = await pingBedrock("127.0.0.1", port, 250);
+    expect(result.online).toBe(false);
   });
 
   it("returns offline on malformed reply", async () => {

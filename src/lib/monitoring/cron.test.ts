@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleCronCheck } from "@/lib/monitoring/cron";
 import type { MonitoringRepository, RunChecksSummary } from "@/lib/monitoring/runner";
-import { POST as cronRoutePost } from "@/app/api/cron/check/route";
+import { maxDuration, POST as cronRoutePost } from "@/app/api/cron/check/route";
 
 const ORIGINAL_SECRET = process.env.CRON_SECRET;
 
@@ -54,6 +54,12 @@ describe("handleCronCheck auth", () => {
       run: vi.fn(),
     });
     expect(response.status).toBe(500);
+  });
+});
+
+describe("cron route configuration", () => {
+  it("allows the monitoring run to use Vercel's 60-second function limit", () => {
+    expect(maxDuration).toBe(60);
   });
 });
 
