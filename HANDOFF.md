@@ -2,17 +2,17 @@
 
 ## State
 - Release: v1.0.0, **M-final complete**; all planned tasks T-001..T-950 done.
-- Post-release: **T-970 user accounts + submission attribution** implemented on branch `feat/user-accounts` (pushed) and deployed to production; T-960 visual refresh also deployed. Merge decision for `feat/user-accounts` → `main` is pending Owner approval.
+- Post-release: **T-970 user accounts + submission attribution** implemented, hardened (atomic RPCs, fail-closed settings, follow-ups), merged into `main`, and deployed to production; T-960 visual refresh also deployed.
 - Live site: `https://mcmonitoring-gamma.vercel.app`
-- GitHub: `https://github.com/w4attack/MCmonitoring` (`main`, branch `feat/user-accounts`, tags `stable-M0`..`stable-M3`, `v1.0.0`)
-- Supabase: migrations `0001_init.sql`, `0002_api_usage_increment.sql`, `0003_rate_limit_and_daily_stats_rpc.sql`, `0004_user_accounts.sql` applied (`user_accounts` live); production project holds the app data.
-- Vercel: project `mcmonitoring-app`; production alias is the live site above; T-970 deployment `dpl_2fCxz7wghdxWHEDuUDuJr5vkwZxk`. Self-hosted/local development setup is in `README.md`.
+- GitHub: `https://github.com/w4attack/MCmonitoring` (`main`, tags `stable-M0`..`stable-M3`, `v1.0.0`)
+- Supabase: migrations `0001_init.sql`, `0002_api_usage_increment.sql`, `0003_rate_limit_and_daily_stats_rpc.sql`, `0004_user_accounts.sql`, `0005_account_atomic_rpcs.sql` applied (`user_accounts` + `account_atomic_rpcs` live); production project holds the app data.
+- Vercel: project `mcmonitoring-app`; production alias is the live site above; latest T-970 deployment `dpl_Bs7kNGWg55stQJ7EQnyACVmDpcnu`. Self-hosted/local development setup is in `README.md`.
 
-## Verification (2026-12-30, T-970)
-- `npm test`: **561 passed / 0 failed**, 60 files; no skipped tests. `npm run lint`, `npm run typecheck`, `npm run build`: green.
-- `node scripts/verify-schema.mjs` on live Supabase after migration 0004: **ALL CHECKS PASSED** (anon denied account tables and private `servers` columns; service-role account/session insert/select works; temp rows cleaned; default `submission_contact_mode = "optional"`).
+## Verification (2026-12-30, T-970 + hardening)
+- `npm test`: **564 passed / 0 failed**, 61 files; no skipped tests. `npm run lint`, `npm run typecheck`, `npm run build`: green.
+- `node scripts/verify-schema.mjs` on live Supabase after migration 0005: **ALL CHECKS PASSED** (anon denied account tables, private `servers` columns, `register_account` and `change_account_password`; service-role account/session/RPC flows work; temp rows cleaned; default `submission_contact_mode = "optional"`).
 - Browser QA on production build (desktop 1440×900, mobile 390×844, 360px overflow checks): 73 checks / 19 screenshots / 25 overflow checks passed — register, duplicate username 409, login wrong/right, password change invalid/valid with old-session invalidation, R1 redirects, `/account` placeholder, guest required email, logged-in submissions in optional/hidden/required modes (including crafted hidden malformed email stored null), admin attribution list/detail, gear link, setting persistence/restore, logout/expired/bogus cookies; temp rows cleaned to 0 and mode restored to `optional`.
-- Production smoke: `/login`/`/register`/`/admin/login` 200; anonymous `/account` 307 → `/login`; `/admin/settings` 307 → `/admin/login`; unauthorized admin setting API 401; admin bad login 401; guest submission validation 400; temporary account register 201 → `/account` 200 → logout 200 → old cookie 307; case-insensitive login 200 → `/account` 200 → logout 200 → old cookie 307; temp user and smoke rate-limit rows deleted.
+- Production smoke (post-hardening): `/login`/`/register`/`/admin/login` 200; anonymous `/account` 307 → `/login`; `/admin/settings` 307 → `/admin/login`; unauthorized admin setting API 401; admin bad login 401; guest submission validation 400; overlong login password 400; temporary account register 201 → `/account` 200 → logout 200 → old cookie 307; case-insensitive login 200 → `/account` 200 → logout 200 → old cookie 307; temp user and smoke rate-limit rows deleted.
 - Previous release checks (2026-12-29): live smoke, found/API/cron checks, GitHub Actions dispatch run `52572821221`, secrets `SITE_URL`/`CRON_SECRET`, `vercel inspect` cron timeout 60. Production admin login was not exercised in the T-970 smoke because the existing admin password was not available to the agent; local T-970 QA covered admin login/settings.
 
 ## Operations
@@ -35,7 +35,7 @@
 - `recharts@3.11.3` (+ `react-is` peer) is the only added chart dependency (D-020).
 - Deployment-specific `*.vercel.app` URLs are SSO-protected; always use the production alias.
 - API monetization/billing is informational only in v1 (not implemented).
-- T-970 accepted deferred minors (D-034): login validation does not cap password at 128 chars (fixed scrypt cost, 64 KiB body cap, generic 401); logout swallows session-revocation failure and returns 200 after clearing the cookie; register/password-change multi-step writes are not transactional; contact-policy settings-load fallback is silent; `/add` treats a session-lookup DB error as guest while POST returns 500; duplicated default limiters and leftover response-error parsers in some admin components; no page-level tests for settings-card loading or R1 redirects (covered by browser QA); no DB CHECK on username format. Expired `user_sessions` rows are not lazily deleted (index in place for future cleanup).
+- T-970 hardening (D-035): register/password-change are atomic RPCs (`0005`), settings load failure is fail-closed (503 on submit; `/add` renders `required`), login caps passwords at 128 before scrypt, logout revocation failure returns 503 without clearing the cookie, duplicate limiter defaults/error parsers removed. Still deferred: page-level tests for settings-card loading/R1 redirects (covered by browser QA), DB CHECK on username format, lazy cleanup of expired `user_sessions` (index in place).
 
 ## Continue
 Read `agents.md`, `progress.md`, `plan.md`, `spec.md`, `decisions.md` in that order before making changes. Future changes should keep tests/lint/typecheck/build green, update `progress.md`, and add new migrations rather than editing applied ones.
