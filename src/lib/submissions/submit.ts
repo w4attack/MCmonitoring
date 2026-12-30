@@ -37,6 +37,7 @@ const defaultLoadContactMode = (): Promise<SubmissionContactMode> =>
 
 const DUPLICATE_MESSAGE = "Сервер с таким IP и портом уже добавлен.";
 const SUBMISSION_FAILED_MESSAGE = "Не удалось отправить заявку. Попробуйте позже.";
+const CONTACT_MODE_FAILED_MESSAGE = "Не удалось проверить настройки заявки. Попробуйте позже.";
 
 function json(data: unknown, status: number, headers?: HeadersInit): Response {
   return Response.json(data, { status, headers });
@@ -85,10 +86,15 @@ export async function handleSubmission(
     return json({ error: SUBMISSION_FAILED_MESSAGE }, 500);
   }
 
-  const contactEmailMode = await resolveSubmissionContactMode(
-    user,
-    deps.loadContactMode ?? defaultLoadContactMode,
-  );
+  let contactEmailMode: Awaited<ReturnType<typeof resolveSubmissionContactMode>>;
+  try {
+    contactEmailMode = await resolveSubmissionContactMode(
+      user,
+      deps.loadContactMode ?? defaultLoadContactMode,
+    );
+  } catch {
+    return json({ error: CONTACT_MODE_FAILED_MESSAGE }, 503);
+  }
   const parsed = parseServerForm(body.value, { contactEmailMode });
   if (!parsed.success) {
     return json(

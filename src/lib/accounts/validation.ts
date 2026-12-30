@@ -29,7 +29,10 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({
   username: usernameSchema,
-  password: z.string({ error: "Введите пароль" }).min(1, "Введите пароль"),
+  password: z
+    .string({ error: "Введите пароль" })
+    .min(1, "Введите пароль")
+    .max(PASSWORD_MAX, PASSWORD_LENGTH_MESSAGE),
 });
 
 const passwordChangeSchema = z.object({

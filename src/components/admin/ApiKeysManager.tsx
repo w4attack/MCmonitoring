@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { parseResponseError } from "@/lib/http/parse-response-error";
 
 function formatDateTime(value: string): string {
   const date = new Date(value);
@@ -37,19 +38,6 @@ async function parseJson(response: Response): Promise<unknown> {
   } catch {
     return null;
   }
-}
-
-function parseErrors(data: unknown): { error: string | null; errors: Record<string, string> } {
-  if (!data || typeof data !== "object") return { error: null, errors: {} };
-  const record = data as Record<string, unknown>;
-  const error = typeof record.error === "string" ? record.error : null;
-  const errors: Record<string, string> = {};
-  if (record.errors && typeof record.errors === "object" && !Array.isArray(record.errors)) {
-    for (const [key, value] of Object.entries(record.errors as Record<string, unknown>)) {
-      if (typeof value === "string") errors[key] = value;
-    }
-  }
-  return { error, errors };
 }
 
 interface CreatedKey {
@@ -94,7 +82,7 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: AdminApiKeyRecord
         body: JSON.stringify({ label }),
       });
       const data = await parseJson(response);
-      const parsed = parseErrors(data);
+      const parsed = parseResponseError(data);
 
       if (!response.ok) {
         setLabelError(parsed.errors.label ?? null);
@@ -146,7 +134,7 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: AdminApiKeyRecord
       });
       const data = await parseJson(response);
       if (!response.ok) {
-        const parsed = parseErrors(data);
+        const parsed = parseResponseError(data);
         setNotice({
           variant: "error",
           message: parsed.error ?? "Не удалось отозвать API-ключ. Попробуйте позже.",

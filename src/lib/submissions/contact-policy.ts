@@ -10,7 +10,11 @@ export async function resolveSubmissionContactMode(
   if (!user) return "required";
   try {
     return await loadMode();
-  } catch {
-    return "optional";
+  } catch (error) {
+    console.error(
+      "Failed to load submission contact mode:",
+      error instanceof Error ? error.message : error,
+    );
+    throw error;
   }
 }

@@ -90,22 +90,19 @@ export async function registerAccount(
 
   try {
     const passwordHash = await hashPassword(parsed.data.password);
-    const created = await deps.repository.createUser({
+    const sessionToken = generateSessionToken();
+    const expiresAt = createSessionExpiry(now);
+    const created = await deps.repository.createUserWithSession({
       username: parsed.data.username,
       usernameKey: parsed.data.usernameKey,
       passwordHash,
+      tokenHash: hashSessionToken(sessionToken),
+      expiresAt,
     });
     if (created.outcome === "username_taken") {
       return { status: "username_taken", error: ACCOUNT_MESSAGES.usernameTaken };
     }
 
-    const sessionToken = generateSessionToken();
-    const expiresAt = createSessionExpiry(now);
-    await deps.repository.createSession(
-      hashSessionToken(sessionToken),
-      created.user.id,
-      expiresAt,
-    );
     return { status: "success", user: created.user, sessionToken, expiresAt };
   } catch (error) {
     logFailure("registration", error);
@@ -193,15 +190,17 @@ export async function changeAccountPassword(
     }
 
     const passwordHash = await hashPassword(parsed.data.newPassword);
-    const updated = await deps.repository.updatePassword(userId, passwordHash);
+    const sessionToken = generateSessionToken();
+    const expiresAt = createSessionExpiry(now);
+    const updated = await deps.repository.changePasswordWithSession({
+      userId,
+      passwordHash,
+      tokenHash: hashSessionToken(sessionToken),
+      expiresAt,
+    });
     if (!updated) {
       return { status: "unavailable", error: ACCOUNT_MESSAGES.unavailable };
     }
-    await deps.repository.deleteSessionsForUser(userId);
-
-    const sessionToken = generateSessionToken();
-    const expiresAt = createSessionExpiry(now);
-    await deps.repository.createSession(hashSessionToken(sessionToken), userId, expiresAt);
     return { status: "success", sessionToken, expiresAt };
   } catch (error) {
     logFailure("password change", error);

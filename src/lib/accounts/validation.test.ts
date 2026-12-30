@@ -107,9 +107,14 @@ describe("parseLoginInput", () => {
     });
   });
 
-  it("does not apply the registration password length rules on login", () => {
-    const result = parseLoginInput({ username: "Steve_1", password: "x" });
-    expect(result.success).toBe(true);
+  it("allows short passwords on login but rejects passwords over 128 characters", () => {
+    expect(parseLoginInput({ username: "Steve_1", password: "x" }).success).toBe(true);
+    const tooLong = parseLoginInput({ username: "Steve_1", password: "a".repeat(129) });
+    expect(tooLong.success).toBe(false);
+    if (!tooLong.success) {
+      expect(tooLong.errors.password).toBeTruthy();
+      expect(tooLong.errors.form).toBeUndefined();
+    }
   });
 });
 

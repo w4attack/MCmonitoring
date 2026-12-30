@@ -14,6 +14,7 @@ import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Textarea } from "@/components/ui/Textarea";
+import { parseResponseError } from "@/lib/http/parse-response-error";
 
 const STATUS_VARIANTS: Record<AdminServerStatus, BadgeVariant> = {
   pending: "warning",
@@ -40,19 +41,6 @@ async function parseJson(response: Response): Promise<unknown> {
   } catch {
     return null;
   }
-}
-
-function parseErrors(data: unknown): { error: string | null; errors: Record<string, string> } {
-  if (!data || typeof data !== "object") return { error: null, errors: {} };
-  const record = data as Record<string, unknown>;
-  const error = typeof record.error === "string" ? record.error : null;
-  const errors: Record<string, string> = {};
-  if (record.errors && typeof record.errors === "object" && !Array.isArray(record.errors)) {
-    for (const [key, value] of Object.entries(record.errors as Record<string, unknown>)) {
-      if (typeof value === "string") errors[key] = value;
-    }
-  }
-  return { error, errors };
 }
 
 export function AdminServersList({ servers }: { servers: AdminServerListItem[] }) {
@@ -89,7 +77,7 @@ export function AdminServersList({ servers }: { servers: AdminServerListItem[] }
       });
       const data = await parseJson(response);
       if (!response.ok) {
-        const parsed = parseErrors(data);
+        const parsed = parseResponseError(data);
         setNotice({
           variant: "error",
           message: parsed.error ?? "Не удалось одобрить сервер. Попробуйте позже.",
@@ -132,7 +120,7 @@ export function AdminServersList({ servers }: { servers: AdminServerListItem[] }
       const data = await parseJson(response);
       if (!response.ok) {
         revert();
-        const parsed = parseErrors(data);
+        const parsed = parseResponseError(data);
         setNotice({
           variant: "error",
           message: parsed.error ?? "Не удалось сохранить флаги. Попробуйте позже.",
@@ -172,7 +160,7 @@ export function AdminServersList({ servers }: { servers: AdminServerListItem[] }
       });
       const data = await parseJson(response);
       if (!response.ok) {
-        const parsed = parseErrors(data);
+        const parsed = parseResponseError(data);
         if (parsed.errors.reason) {
           setRejectFieldError(parsed.errors.reason);
         } else {
@@ -200,7 +188,7 @@ export function AdminServersList({ servers }: { servers: AdminServerListItem[] }
       const response = await fetch(`/api/admin/servers/${server.id}`, { method: "DELETE" });
       const data = await parseJson(response);
       if (!response.ok) {
-        const parsed = parseErrors(data);
+        const parsed = parseResponseError(data);
         setNotice({
           variant: "error",
           message: parsed.error ?? "Не удалось удалить сервер. Попробуйте позже.",

@@ -8,23 +8,31 @@ export interface UserCredentials {
   passwordHash: string;
 }
 
-export type CreateUserInput = {
+export type RegisterUserInput = {
   username: string;
   usernameKey: string;
   passwordHash: string;
+  tokenHash: string;
+  expiresAt: Date;
 };
 
-export type CreateUserResult =
+export type RegisterUserResult =
   | { outcome: "created"; user: PublicUser }
   | { outcome: "username_taken" };
 
+export type ChangePasswordWithSessionInput = {
+  userId: string;
+  passwordHash: string;
+  tokenHash: string;
+  expiresAt: Date;
+};
+
 export interface AccountRepository {
-  createUser(input: CreateUserInput): Promise<CreateUserResult>;
+  createUserWithSession(input: RegisterUserInput): Promise<RegisterUserResult>;
   findCredentialsByUsernameKey(usernameKey: string): Promise<UserCredentials | null>;
   findCredentialsByUserId(userId: string): Promise<UserCredentials | null>;
-  updatePassword(userId: string, passwordHash: string): Promise<boolean>;
   createSession(tokenHash: string, userId: string, expiresAt: Date): Promise<void>;
   findUserBySessionTokenHash(tokenHash: string, now: Date): Promise<PublicUser | null>;
   deleteSession(tokenHash: string): Promise<void>;
-  deleteSessionsForUser(userId: string): Promise<void>;
+  changePasswordWithSession(input: ChangePasswordWithSessionInput): Promise<boolean>;
 }

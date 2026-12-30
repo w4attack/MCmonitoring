@@ -1,3 +1,4 @@
+import { parseResponseError } from "@/lib/http/parse-response-error";
 import type { Edition } from "@/lib/validation/server-schema";
 
 export interface AddServerFormValues {
@@ -53,25 +54,13 @@ export const SUBMISSION_FALLBACK_ERROR = "Не удалось отправить
 export function parseSubmissionResponseError(
   data: unknown,
 ): SubmissionErrorView {
-  const record =
-    data !== null && typeof data === "object" && !Array.isArray(data)
-      ? (data as Record<string, unknown>)
-      : null;
-
+  const parsed = parseResponseError(data);
   const fieldErrors: Record<string, string> = {};
-  const rawErrors = record?.errors;
-  if (rawErrors !== null && typeof rawErrors === "object" && !Array.isArray(rawErrors)) {
-    for (const [key, value] of Object.entries(rawErrors)) {
-      if (typeof value === "string" && value.length > 0) {
-        fieldErrors[key] = value;
-      }
-    }
+  for (const [key, value] of Object.entries(parsed.errors)) {
+    if (value.length > 0) fieldErrors[key] = value;
   }
-
-  const message = typeof record?.error === "string" && record.error.length > 0
-    ? record.error
-    : null;
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+  const message = parsed.error && parsed.error.length > 0 ? parsed.error : null;
 
   return {
     fieldErrors,

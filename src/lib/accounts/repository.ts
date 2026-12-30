@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AccountRepository,
-  CreateUserInput,
-  CreateUserResult,
+  ChangePasswordWithSessionInput,
   PublicUser,
+  RegisterUserInput,
+  RegisterUserResult,
   UserCredentials,
 } from "./types";
 
@@ -32,6 +33,13 @@ function mapCredentials(value: unknown): UserCredentials | null {
   return { user, passwordHash: value.password_hash };
 }
 
+function mapBooleanResult(value: unknown, key: string): boolean | null {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  if (typeof candidate === "boolean") return candidate;
+  if (isRecord(candidate) && typeof candidate[key] === "boolean") return candidate[key];
+  return null;
+}
+
 async function withContext<T>(method: string, action: () => Promise<T>): Promise<T> {
   const prefix = `${ERROR_PREFIX}: ${method}:`;
   try {
@@ -45,23 +53,21 @@ async function withContext<T>(method: string, action: () => Promise<T>): Promise
 
 export function createSupabaseAccountRepository(client: SupabaseClient): AccountRepository {
   return {
-    async createUser(input: CreateUserInput): Promise<CreateUserResult> {
-      return withContext("createUser", async () => {
-        const { data, error } = await client
-          .from("user_accounts")
-          .insert({
-            username: input.username,
-            username_key: input.usernameKey,
-            password_hash: input.passwordHash,
-          })
-          .select("id, username")
-          .single();
+    async createUserWithSession(input: RegisterUserInput): Promise<RegisterUserResult> {
+      return withContext("createUserWithSession", async () => {
+        const { data, error } = await client.rpc("register_account", {
+          p_username: input.username,
+          p_username_key: input.usernameKey,
+          p_password_hash: input.passwordHash,
+          p_token_hash: input.tokenHash,
+          p_expires_at: input.expiresAt.toISOString(),
+        });
         if (error) {
           if ((error as DbError).code === "23505") return { outcome: "username_taken" };
-          throw new Error(`${ERROR_PREFIX}: createUser: ${error.message}`);
+          throw new Error(`${ERROR_PREFIX}: createUserWithSession: ${error.message}`);
         }
         const user = mapPublicUser(data);
-        if (!user) throw new Error(`${ERROR_PREFIX}: createUser: invalid response`);
+        if (!user) throw new Error(`${ERROR_PREFIX}: createUserWithSession: invalid response`);
         return { outcome: "created", user };
       });
     },
@@ -102,16 +108,20 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
       });
     },
 
-    async updatePassword(userId: string, passwordHash: string): Promise<boolean> {
-      return withContext("updatePassword", async () => {
-        const { data, error } = await client
-          .from("user_accounts")
-          .update({ password_hash: passwordHash })
-          .eq("id", userId)
-          .select("id")
-          .maybeSingle();
-        if (error) throw new Error(`${ERROR_PREFIX}: updatePassword: ${error.message}`);
-        return Boolean(data);
+    async changePasswordWithSession(input: ChangePasswordWithSessionInput): Promise<boolean> {
+      return withContext("changePasswordWithSession", async () => {
+        const { data, error } = await client.rpc("change_account_password", {
+          p_user_id: input.userId,
+          p_password_hash: input.passwordHash,
+          p_token_hash: input.tokenHash,
+          p_expires_at: input.expiresAt.toISOString(),
+        });
+        if (error) throw new Error(`${ERROR_PREFIX}: changePasswordWithSession: ${error.message}`);
+        const updated = mapBooleanResult(data, "updated");
+        if (updated === null) {
+          throw new Error(`${ERROR_PREFIX}: changePasswordWithSession: invalid response`);
+        }
+        return updated;
       });
     },
 
@@ -150,13 +160,6 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
           .delete()
           .eq("token_hash", tokenHash);
         if (error) throw new Error(`${ERROR_PREFIX}: deleteSession: ${error.message}`);
-      });
-    },
-
-    async deleteSessionsForUser(userId: string): Promise<void> {
-      return withContext("deleteSessionsForUser", async () => {
-        const { error } = await client.from("user_sessions").delete().eq("user_id", userId);
-        if (error) throw new Error(`${ERROR_PREFIX}: deleteSessionsForUser: ${error.message}`);
       });
     },
   };

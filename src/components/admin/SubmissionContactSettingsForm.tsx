@@ -9,12 +9,7 @@ import {
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-
-function errorFromResponse(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const record = data as Record<string, unknown>;
-  return typeof record.error === "string" ? record.error : null;
-}
+import { parseResponseError } from "@/lib/http/parse-response-error";
 
 export function SubmissionContactSettingsForm({
   initialMode,
@@ -55,7 +50,7 @@ export function SubmissionContactSettingsForm({
 
       if (!response.ok) {
         setFormError(
-          errorFromResponse(data) ?? "Не удалось сохранить настройки. Попробуйте ещё раз.",
+          parseResponseError(data).error ?? "Не удалось сохранить настройки. Попробуйте ещё раз.",
         );
         return;
       }

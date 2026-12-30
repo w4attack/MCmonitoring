@@ -400,7 +400,8 @@ describe("handleSubmission", () => {
     );
   });
 
-  it("falls back to optional mode when loading the setting fails", async () => {
+  it("fails closed with 503 when loading the setting fails for a logged-in user", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const repo = fakeRepository();
     const response = await handleSubmission(
       submissionRequest({ ...VALID_INPUT, contactEmail: "" }),
@@ -413,12 +414,14 @@ describe("handleSubmission", () => {
       }),
     );
 
-    expect(response.status).toBe(201);
-    expect(repo.insertPending).toHaveBeenCalledWith(
-      expect.objectContaining({ contactEmail: null }),
-      "testovyy-server",
-      { id: USER.id, username: USER.username },
-    );
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "Не удалось проверить настройки заявки. Попробуйте позже.",
+    });
+    expect(repo.findByIpPort).not.toHaveBeenCalled();
+    expect(repo.insertPending).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("keeps logged-in submissions rate limited per IP", async () => {

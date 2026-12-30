@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
 import { getClientIp } from "@/lib/http/client-ip";
 import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
-import { createDurableRateLimiter } from "@/lib/rate-limit/durable";
 import type { RateLimiter } from "@/lib/rate-limit/limiter";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseAccountRepository } from "./repository";
 import {
   ACCOUNT_MESSAGES,
-  LOGIN_RATE_LIMIT,
-  PASSWORD_RATE_LIMIT,
-  REGISTER_RATE_LIMIT,
   changeAccountPassword,
   loginAccount,
   logoutAccount,
@@ -39,10 +35,6 @@ export interface LogoutHandlerDeps {
   sessionToken: string | null | undefined;
   createRepository?: () => AccountRepository;
 }
-
-const defaultRegisterLimiter = createDurableRateLimiter(REGISTER_RATE_LIMIT, "account-register");
-const defaultLoginLimiter = createDurableRateLimiter(LOGIN_RATE_LIMIT, "account-login");
-const defaultPasswordLimiter = createDurableRateLimiter(PASSWORD_RATE_LIMIT, "account-password");
 
 function defaultRepository(): AccountRepository {
   return createSupabaseAccountRepository(createAdminClient());
@@ -112,7 +104,7 @@ export async function handleRegister(
       body.value,
       {
         repository,
-        registerLimiter: deps.registerLimiter ?? defaultRegisterLimiter,
+        registerLimiter: deps.registerLimiter,
         now: () => now,
       },
       { ip: (deps.getClientIp ?? getClientIp)(request.headers) },
@@ -142,7 +134,7 @@ export async function handleLogin(
       body.value,
       {
         repository,
-        loginLimiter: deps.loginLimiter ?? defaultLoginLimiter,
+        loginLimiter: deps.loginLimiter,
         now: () => now,
       },
       { ip: (deps.getClientIp ?? getClientIp)(request.headers) },
@@ -179,7 +171,7 @@ export async function handleChangePassword(
     const repository = (deps.createRepository ?? defaultRepository)();
     result = await changeAccountPassword(user.id, body.value, {
       repository,
-      passwordLimiter: deps.passwordLimiter ?? defaultPasswordLimiter,
+      passwordLimiter: deps.passwordLimiter,
       now: () => now,
     });
   } catch (error) {
@@ -199,6 +191,7 @@ export async function handleLogout(deps: LogoutHandlerDeps): Promise<Response> {
       await logoutAccount(deps.sessionToken, { repository });
     } catch (error) {
       logFailure("logout", error);
+      return jsonError(ACCOUNT_MESSAGES.unavailable, 503);
     }
   }
 

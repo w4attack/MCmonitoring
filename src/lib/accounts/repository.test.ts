@@ -22,32 +22,39 @@ function clientWith(builder: unknown) {
   return { client: { from } as unknown as SupabaseClient, from, builder: builder as Record<string, unknown> };
 }
 
-describe("createSupabaseAccountRepository createUser", () => {
-  it("inserts normalized account fields and returns the public user", async () => {
-    const builder = chain({ data: USER, error: null });
-    const { client, from, builder: b } = clientWith(builder);
+function rpcClient(result: unknown) {
+  const rpc = vi.fn(async () => result);
+  return { client: { rpc } as unknown as SupabaseClient, rpc };
+}
+
+const EXPIRES_AT = new Date("2027-01-29T12:00:00.000Z");
+
+describe("createSupabaseAccountRepository createUserWithSession", () => {
+  it("calls register_account with account and session fields atomically", async () => {
+    const { client, rpc } = rpcClient({ data: [USER], error: null });
     const repository = createSupabaseAccountRepository(client);
 
     await expect(
-      repository.createUser({
+      repository.createUserWithSession({
         username: "Steve_01",
         usernameKey: "steve_01",
         passwordHash: "scrypt$hash",
+        tokenHash: "token-hash",
+        expiresAt: EXPIRES_AT,
       }),
     ).resolves.toEqual({ outcome: "created", user: USER });
 
-    expect(from).toHaveBeenCalledWith("user_accounts");
-    expect(b.insert).toHaveBeenCalledWith({
-      username: "Steve_01",
-      username_key: "steve_01",
-      password_hash: "scrypt$hash",
+    expect(rpc).toHaveBeenCalledWith("register_account", {
+      p_username: "Steve_01",
+      p_username_key: "steve_01",
+      p_password_hash: "scrypt$hash",
+      p_token_hash: "token-hash",
+      p_expires_at: EXPIRES_AT.toISOString(),
     });
-    expect(b.select).toHaveBeenCalledWith("id, username");
-    expect(b.single).toHaveBeenCalledTimes(1);
   });
 
   it("maps unique violation 23505 to username_taken", async () => {
-    const builder = chain({
+    const { client } = rpcClient({
       data: null,
       error: {
         code: "23505",
@@ -55,41 +62,117 @@ describe("createSupabaseAccountRepository createUser", () => {
         details: null,
       },
     });
-    const { client } = clientWith(builder);
 
     await expect(
-      createSupabaseAccountRepository(client).createUser({
+      createSupabaseAccountRepository(client).createUserWithSession({
         username: "Steve_01",
         usernameKey: "steve_01",
         passwordHash: "scrypt$hash",
+        tokenHash: "token-hash",
+        expiresAt: EXPIRES_AT,
       }),
     ).resolves.toEqual({ outcome: "username_taken" });
   });
 
-  it("throws contextual errors for other database errors and thrown errors", async () => {
-    const failed = clientWith(
-      chain({ data: null, error: { code: "42501", message: "permission denied" } }),
-    ).client;
+  it("throws contextual errors for other database errors, invalid responses and thrown errors", async () => {
+    const failed = rpcClient({ data: null, error: { code: "42501", message: "permission denied" } }).client;
     await expect(
-      createSupabaseAccountRepository(failed).createUser({
+      createSupabaseAccountRepository(failed).createUserWithSession({
         username: "Steve_01",
         usernameKey: "steve_01",
         passwordHash: "scrypt$hash",
+        tokenHash: "token-hash",
+        expiresAt: EXPIRES_AT,
       }),
-    ).rejects.toThrow("accountRepository: createUser: permission denied");
+    ).rejects.toThrow("accountRepository: createUserWithSession: permission denied");
+
+    const invalid = rpcClient({ data: [], error: null }).client;
+    await expect(
+      createSupabaseAccountRepository(invalid).createUserWithSession({
+        username: "Steve_01",
+        usernameKey: "steve_01",
+        passwordHash: "scrypt$hash",
+        tokenHash: "token-hash",
+        expiresAt: EXPIRES_AT,
+      }),
+    ).rejects.toThrow("accountRepository: createUserWithSession: invalid response");
 
     const throwingClient = {
-      from: vi.fn(() => {
+      rpc: vi.fn(() => {
         throw new Error("connection lost");
       }),
     } as unknown as SupabaseClient;
     await expect(
-      createSupabaseAccountRepository(throwingClient).createUser({
+      createSupabaseAccountRepository(throwingClient).createUserWithSession({
         username: "Steve_01",
         usernameKey: "steve_01",
         passwordHash: "scrypt$hash",
+        tokenHash: "token-hash",
+        expiresAt: EXPIRES_AT,
       }),
-    ).rejects.toThrow("accountRepository: createUser: connection lost");
+    ).rejects.toThrow("accountRepository: createUserWithSession: connection lost");
+  });
+});
+
+describe("createSupabaseAccountRepository changePasswordWithSession", () => {
+  it("calls change_account_password and maps the updated flag", async () => {
+    const updated = rpcClient({ data: [{ updated: true }], error: null });
+    await expect(
+      createSupabaseAccountRepository(updated.client).changePasswordWithSession({
+        userId: USER_ID,
+        passwordHash: "scrypt$new",
+        tokenHash: "new-token-hash",
+        expiresAt: EXPIRES_AT,
+      }),
+    ).resolves.toBe(true);
+    expect(updated.rpc).toHaveBeenCalledWith("change_account_password", {
+      p_user_id: USER_ID,
+      p_password_hash: "scrypt$new",
+      p_token_hash: "new-token-hash",
+      p_expires_at: EXPIRES_AT.toISOString(),
+    });
+
+    const missing = rpcClient({ data: [{ updated: false }], error: null });
+    await expect(
+      createSupabaseAccountRepository(missing.client).changePasswordWithSession({
+        userId: USER_ID,
+        passwordHash: "scrypt$new",
+        tokenHash: "new-token-hash",
+        expiresAt: EXPIRES_AT,
+      }),
+    ).resolves.toBe(false);
+
+    const scalar = rpcClient({ data: true, error: null });
+    await expect(
+      createSupabaseAccountRepository(scalar.client).changePasswordWithSession({
+        userId: USER_ID,
+        passwordHash: "scrypt$new",
+        tokenHash: "new-token-hash",
+        expiresAt: EXPIRES_AT,
+      }),
+    ).resolves.toBe(true);
+  });
+
+  it("throws contextual errors when the RPC fails or returns an invalid shape", async () => {
+    const failed = rpcClient({ data: null, error: { message: "write failed" } }).client;
+    await expect(
+      createSupabaseAccountRepository(failed).changePasswordWithSession({
+        userId: USER_ID,
+        passwordHash: "scrypt$new",
+        tokenHash: "new-token-hash",
+        expiresAt: EXPIRES_AT,
+      }),
+    ).rejects.toThrow("accountRepository: changePasswordWithSession: write failed");
+
+    const invalid = rpcClient({ data: [{ updated: "yes" }], error: null }).client;
+    await expect(
+      createSupabaseAccountRepository(invalid).changePasswordWithSession({
+        userId: USER_ID,
+        passwordHash: "scrypt$new",
+        tokenHash: "new-token-hash",
+        expiresAt: EXPIRES_AT,
+      }),
+    ).rejects.toThrow("accountRepository: changePasswordWithSession: invalid response");
   });
 });
 
@@ -141,30 +224,6 @@ describe("createSupabaseAccountRepository credential lookups", () => {
     await expect(repository.findCredentialsByUserId(USER_ID)).rejects.toThrow(
       "accountRepository: findCredentialsByUserId: db down",
     );
-  });
-});
-
-describe("createSupabaseAccountRepository password updates", () => {
-  it("returns true when a password row is updated and false when missing", async () => {
-    const updated = clientWith(chain({ data: { id: USER_ID }, error: null }));
-    await expect(
-      createSupabaseAccountRepository(updated.client).updatePassword(USER_ID, "scrypt$new"),
-    ).resolves.toBe(true);
-    expect(updated.builder.update).toHaveBeenCalledWith({ password_hash: "scrypt$new" });
-    expect(updated.builder.eq).toHaveBeenCalledWith("id", USER_ID);
-    expect(updated.builder.select).toHaveBeenCalledWith("id");
-
-    const missing = clientWith(chain({ data: null, error: null }));
-    await expect(
-      createSupabaseAccountRepository(missing.client).updatePassword(USER_ID, "scrypt$new"),
-    ).resolves.toBe(false);
-  });
-
-  it("throws contextual errors when password update fails", async () => {
-    const failed = clientWith(chain({ data: null, error: { message: "write failed" } })).client;
-    await expect(
-      createSupabaseAccountRepository(failed).updatePassword(USER_ID, "scrypt$new"),
-    ).rejects.toThrow("accountRepository: updatePassword: write failed");
   });
 });
 
@@ -247,7 +306,7 @@ describe("createSupabaseAccountRepository sessions", () => {
     ).rejects.toThrow("accountRepository: createSession: session down");
   });
 
-  it("deletes a single session and all sessions for a user", async () => {
+  it("deletes a single session", async () => {
     const single = clientWith(chain({ error: null }));
     await expect(
       createSupabaseAccountRepository(single.client).deleteSession("token-hash"),
@@ -256,19 +315,10 @@ describe("createSupabaseAccountRepository sessions", () => {
     expect(single.builder.delete).toHaveBeenCalled();
     expect(single.builder.eq).toHaveBeenCalledWith("token_hash", "token-hash");
 
-    const all = clientWith(chain({ error: null }));
-    await expect(
-      createSupabaseAccountRepository(all.client).deleteSessionsForUser(USER_ID),
-    ).resolves.toBeUndefined();
-    expect(all.builder.eq).toHaveBeenCalledWith("user_id", USER_ID);
-
     const failed = clientWith(chain({ error: { message: "delete failed" } })).client;
     const repository = createSupabaseAccountRepository(failed);
     await expect(repository.deleteSession("token-hash")).rejects.toThrow(
       "accountRepository: deleteSession: delete failed",
-    );
-    await expect(repository.deleteSessionsForUser(USER_ID)).rejects.toThrow(
-      "accountRepository: deleteSessionsForUser: delete failed",
     );
   });
 
@@ -277,27 +327,40 @@ describe("createSupabaseAccountRepository sessions", () => {
       from: vi.fn(() => {
         throw new Error("boom");
       }),
+      rpc: vi.fn(() => {
+        throw new Error("boom");
+      }),
     } as unknown as SupabaseClient;
     const repository = createSupabaseAccountRepository(throwingClient);
     const now = new Date("2026-12-30T12:00:00.000Z");
 
     const calls: [string, () => Promise<unknown>][] = [
       [
-        "createUser",
+        "createUserWithSession",
         () =>
-          repository.createUser({
+          repository.createUserWithSession({
             username: "Steve_01",
             usernameKey: "steve_01",
             passwordHash: "scrypt$hash",
+            tokenHash: "token-hash",
+            expiresAt: EXPIRES_AT,
           }),
       ],
       ["findCredentialsByUsernameKey", () => repository.findCredentialsByUsernameKey("steve_01")],
       ["findCredentialsByUserId", () => repository.findCredentialsByUserId(USER_ID)],
-      ["updatePassword", () => repository.updatePassword(USER_ID, "scrypt$new")],
+      [
+        "changePasswordWithSession",
+        () =>
+          repository.changePasswordWithSession({
+            userId: USER_ID,
+            passwordHash: "scrypt$new",
+            tokenHash: "new-token-hash",
+            expiresAt: EXPIRES_AT,
+          }),
+      ],
       ["createSession", () => repository.createSession("token-hash", USER_ID, now)],
       ["findUserBySessionTokenHash", () => repository.findUserBySessionTokenHash("token-hash", now)],
       ["deleteSession", () => repository.deleteSession("token-hash")],
-      ["deleteSessionsForUser", () => repository.deleteSessionsForUser(USER_ID)],
     ];
 
     for (const [name, call] of calls) {

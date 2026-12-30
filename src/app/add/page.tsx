@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/accounts/guard";
 import { loadSubmissionContactMode } from "@/lib/settings/repository";
-import { resolveSubmissionContactMode } from "@/lib/submissions/contact-policy";
+import {
+  resolveSubmissionContactMode,
+  type ResolvedSubmissionContactMode,
+} from "@/lib/submissions/contact-policy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AddServerForm } from "@/components/add/AddServerForm";
 import { Badge } from "@/components/ui/Badge";
@@ -15,9 +18,14 @@ export const metadata: Metadata = {
 
 export default async function AddServerPage() {
   const user = await getCurrentUser();
-  const contactEmailMode = await resolveSubmissionContactMode(user, () =>
-    loadSubmissionContactMode(createAdminClient()),
-  );
+  let contactEmailMode: ResolvedSubmissionContactMode = "required";
+  try {
+    contactEmailMode = await resolveSubmissionContactMode(user, () =>
+      loadSubmissionContactMode(createAdminClient()),
+    );
+  } catch {
+    contactEmailMode = "required";
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">

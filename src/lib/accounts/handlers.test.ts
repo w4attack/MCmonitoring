@@ -10,9 +10,10 @@ import {
 import { USER_SESSION_COOKIE, hashSessionToken } from "./session";
 import type {
   AccountRepository,
-  CreateUserInput,
-  CreateUserResult,
+  ChangePasswordWithSessionInput,
   PublicUser,
+  RegisterUserInput,
+  RegisterUserResult,
   UserCredentials,
 } from "./types";
 
@@ -79,12 +80,13 @@ class TestAccountRepository implements AccountRepository {
     return user;
   }
 
-  async createUser(input: CreateUserInput): Promise<CreateUserResult> {
+  async createUserWithSession(input: RegisterUserInput): Promise<RegisterUserResult> {
     if (this.usersByKey.has(input.usernameKey)) return { outcome: "username_taken" };
     const user = { id: randomUUID(), username: input.username };
     const record = { user, usernameKey: input.usernameKey, passwordHash: input.passwordHash };
     this.usersById.set(user.id, record);
     this.usersByKey.set(input.usernameKey, record);
+    this.sessions.set(input.tokenHash, { userId: user.id, expiresAt: input.expiresAt });
     return { outcome: "created", user };
   }
 
@@ -98,10 +100,14 @@ class TestAccountRepository implements AccountRepository {
     return record ? { user: record.user, passwordHash: record.passwordHash } : null;
   }
 
-  async updatePassword(userId: string, passwordHash: string): Promise<boolean> {
-    const record = this.usersById.get(userId);
+  async changePasswordWithSession(input: ChangePasswordWithSessionInput): Promise<boolean> {
+    const record = this.usersById.get(input.userId);
     if (!record) return false;
-    record.passwordHash = passwordHash;
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.userId === input.userId) this.sessions.delete(tokenHash);
+    }
+    record.passwordHash = input.passwordHash;
+    this.sessions.set(input.tokenHash, { userId: input.userId, expiresAt: input.expiresAt });
     return true;
   }
 
@@ -117,12 +123,6 @@ class TestAccountRepository implements AccountRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     this.sessions.delete(tokenHash);
-  }
-
-  async deleteSessionsForUser(userId: string): Promise<void> {
-    for (const [tokenHash, session] of this.sessions) {
-      if (session.userId === userId) this.sessions.delete(tokenHash);
-    }
   }
 }
 
@@ -267,7 +267,7 @@ describe("handleRegister", () => {
 
   it("returns 503 on repository failure without leaking secrets", async () => {
     const repo = new TestAccountRepository();
-    vi.spyOn(repo, "createUser").mockRejectedValue(new Error("db down"));
+    vi.spyOn(repo, "createUserWithSession").mockRejectedValue(new Error("db down"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const response = await handleRegister(
@@ -433,7 +433,7 @@ describe("handleChangePassword", () => {
   it("rejects an overlong new password before hashing or changing", async () => {
     const repo = new TestAccountRepository();
     const user = await repo.seedUser("Alice");
-    const updatePassword = vi.spyOn(repo, "updatePassword");
+    const changePassword = vi.spyOn(repo, "changePasswordWithSession");
     const response = await handleChangePassword(
       jsonRequest("/api/account/password", {
         currentPassword: PASSWORD,
@@ -445,7 +445,7 @@ describe("handleChangePassword", () => {
     expect(response.status).toBe(400);
     const body = await response.json();
     expect(body.errors.newPassword).toBeTruthy();
-    expect(updatePassword).not.toHaveBeenCalled();
+    expect(changePassword).not.toHaveBeenCalled();
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
@@ -502,7 +502,7 @@ describe("handleChangePassword", () => {
   it("returns 503 on repository failure without leaking passwords", async () => {
     const repo = new TestAccountRepository();
     const user = await repo.seedUser("Alice");
-    vi.spyOn(repo, "updatePassword").mockRejectedValue(new Error("db down"));
+    vi.spyOn(repo, "changePasswordWithSession").mockRejectedValue(new Error("db down"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const response = await handleChangePassword(
@@ -551,7 +551,7 @@ describe("handleLogout", () => {
     expectSessionCookie(response, "0");
   });
 
-  it("still clears the cookie and returns 200 when session deletion fails", async () => {
+  it("returns 503 without clearing the cookie when session deletion fails", async () => {
     const repo = new TestAccountRepository();
     vi.spyOn(repo, "deleteSession").mockRejectedValue(new Error("db down"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -560,9 +560,9 @@ describe("handleLogout", () => {
       createRepository: () => repo,
     });
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
-    expectSessionCookie(response, "0");
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: expect.any(String) });
+    expect(response.headers.get("set-cookie")).toBeNull();
     expect(consoleError).toHaveBeenCalled();
   });
 });

@@ -20,10 +20,13 @@ describe("resolveSubmissionContactMode", () => {
     }
   });
 
-  it("falls back to optional when loading fails for a logged-in user", async () => {
+  it("logs and propagates when loading fails for a logged-in user", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const load = vi.fn(async (): Promise<SubmissionContactMode> => {
       throw new Error("db down");
     });
-    await expect(resolveSubmissionContactMode(USER, load)).resolves.toBe("optional");
+    await expect(resolveSubmissionContactMode(USER, load)).rejects.toThrow("db down");
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });

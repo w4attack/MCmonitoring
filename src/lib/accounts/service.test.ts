@@ -16,9 +16,10 @@ import {
 import { hashSessionToken } from "./session";
 import type {
   AccountRepository,
-  CreateUserInput,
-  CreateUserResult,
+  ChangePasswordWithSessionInput,
   PublicUser,
+  RegisterUserInput,
+  RegisterUserResult,
   UserCredentials,
 } from "./types";
 
@@ -48,12 +49,13 @@ class InMemoryAccountRepository implements AccountRepository {
   usersByKey = new Map<string, StoredUser>();
   sessions = new Map<string, { userId: string; expiresAt: Date }>();
 
-  async createUser(input: CreateUserInput): Promise<CreateUserResult> {
+  async createUserWithSession(input: RegisterUserInput): Promise<RegisterUserResult> {
     if (this.usersByKey.has(input.usernameKey)) return { outcome: "username_taken" };
     const user = { id: randomUUID(), username: input.username };
     const record = { user, usernameKey: input.usernameKey, passwordHash: input.passwordHash };
     this.usersById.set(user.id, record);
     this.usersByKey.set(input.usernameKey, record);
+    this.sessions.set(input.tokenHash, { userId: user.id, expiresAt: input.expiresAt });
     return { outcome: "created", user };
   }
 
@@ -67,10 +69,14 @@ class InMemoryAccountRepository implements AccountRepository {
     return record ? { user: record.user, passwordHash: record.passwordHash } : null;
   }
 
-  async updatePassword(userId: string, passwordHash: string): Promise<boolean> {
-    const record = this.usersById.get(userId);
+  async changePasswordWithSession(input: ChangePasswordWithSessionInput): Promise<boolean> {
+    const record = this.usersById.get(input.userId);
     if (!record) return false;
-    record.passwordHash = passwordHash;
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.userId === input.userId) this.sessions.delete(tokenHash);
+    }
+    record.passwordHash = input.passwordHash;
+    this.sessions.set(input.tokenHash, { userId: input.userId, expiresAt: input.expiresAt });
     return true;
   }
 
@@ -87,12 +93,6 @@ class InMemoryAccountRepository implements AccountRepository {
 
   async deleteSession(tokenHash: string): Promise<void> {
     this.sessions.delete(tokenHash);
-  }
-
-  async deleteSessionsForUser(userId: string): Promise<void> {
-    for (const [tokenHash, session] of this.sessions) {
-      if (session.userId === userId) this.sessions.delete(tokenHash);
-    }
   }
 
   async seedUser(username: string, password = PASSWORD, passwordHash?: string): Promise<PublicUser> {
@@ -157,7 +157,7 @@ describe("registerAccount", () => {
 
   it("returns field errors for invalid input without creating a user", async () => {
     const repo = new InMemoryAccountRepository();
-    const createUser = vi.spyOn(repo, "createUser");
+    const createUser = vi.spyOn(repo, "createUserWithSession");
     const result = await registerAccount(
       { username: "ab", password: "short" },
       makeDeps(repo),
@@ -230,7 +230,7 @@ describe("registerAccount", () => {
 
   it("maps repository failures to unavailable without leaking secrets", async () => {
     const repo = new InMemoryAccountRepository();
-    vi.spyOn(repo, "createUser").mockRejectedValue(new Error("db down"));
+    vi.spyOn(repo, "createUserWithSession").mockRejectedValue(new Error("db down"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const result = await registerAccount(
@@ -240,6 +240,8 @@ describe("registerAccount", () => {
     );
 
     expect(result).toEqual({ status: "unavailable", error: expect.any(String) });
+    expect(repo.usersByKey.size).toBe(0);
+    expect(repo.sessions.size).toBe(0);
     expect(consoleError).toHaveBeenCalled();
     const logged = consoleError.mock.calls.flat().map(String).join(" ");
     expect(logged).not.toContain(PASSWORD);
@@ -474,7 +476,7 @@ describe("changeAccountPassword", () => {
   it("maps repository failures to unavailable without leaking passwords", async () => {
     const repo = new InMemoryAccountRepository();
     const user = await repo.seedUser("Alice");
-    vi.spyOn(repo, "updatePassword").mockRejectedValue(new Error("db down"));
+    vi.spyOn(repo, "changePasswordWithSession").mockRejectedValue(new Error("db down"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const result = await changeAccountPassword(
@@ -484,6 +486,7 @@ describe("changeAccountPassword", () => {
     );
 
     expect(result).toEqual({ status: "unavailable", error: expect.any(String) });
+    expect(await verifyPassword(PASSWORD, repo.usersById.get(user.id)?.passwordHash ?? "")).toBe(true);
     expect(consoleError).toHaveBeenCalled();
     const logged = consoleError.mock.calls.flat().map(String).join(" ");
     expect(logged).not.toContain(PASSWORD);

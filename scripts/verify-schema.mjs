@@ -1,4 +1,4 @@
-// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0004).
+// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0005).
 // Usage: node scripts/verify-schema.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY from .env
 // Never prints secret values.
@@ -203,6 +203,35 @@ report(
   "anon cannot execute refresh_server_daily_stats",
   denied(anonRefreshStats),
   `status ${anonRefreshStats.status}`,
+);
+
+const anonRegister = await req("/rest/v1/rpc/register_account", {
+  key: anonKey,
+  method: "POST",
+  body: {
+    p_username: "verify_anon",
+    p_username_key: "verify_anon",
+    p_password_hash: "verify",
+    p_token_hash: "verify-anon",
+    p_expires_at: new Date(Date.now() + 60_000).toISOString(),
+  },
+});
+report("anon cannot execute register_account", denied(anonRegister), `status ${anonRegister.status}`);
+
+const anonChangePassword = await req("/rest/v1/rpc/change_account_password", {
+  key: anonKey,
+  method: "POST",
+  body: {
+    p_user_id: "00000000-0000-0000-0000-000000000000",
+    p_password_hash: "verify",
+    p_token_hash: "verify-anon",
+    p_expires_at: new Date(Date.now() + 60_000).toISOString(),
+  },
+});
+report(
+  "anon cannot execute change_account_password",
+  denied(anonChangePassword),
+  `status ${anonChangePassword.status}`,
 );
 
 const rateLimitKey = `verify-rate-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -411,6 +440,121 @@ try {
     "temporary account cleaned up",
     cleanupAccount.status === 204 || cleanupAccount.status === 200,
     `status ${cleanupAccount.status}`,
+  );
+}
+
+const rpcSuffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const rpcUsername = `verify_rpc_${rpcSuffix}`.slice(0, 20);
+const rpcUsernameKey = rpcUsername.toLowerCase();
+const rpcToken1 = `verify_rpc_session_1_${rpcSuffix}`;
+const rpcToken2 = `verify_rpc_session_2_${rpcSuffix}`;
+const rpcPasswordHash1 = "scrypt$16384$8$1$verify$one";
+const rpcPasswordHash2 = "scrypt$16384$8$1$verify$two";
+let rpcAccountId = null;
+try {
+  const registered = await req("/rest/v1/rpc/register_account", {
+    key: serviceKey,
+    method: "POST",
+    body: {
+      p_username: rpcUsername,
+      p_username_key: rpcUsernameKey,
+      p_password_hash: rpcPasswordHash1,
+      p_token_hash: rpcToken1,
+      p_expires_at: new Date(Date.now() + 60_000).toISOString(),
+    },
+  });
+  rpcAccountId = Array.isArray(registered.data)
+    ? registered.data[0]?.id
+    : registered.data?.id;
+  report(
+    "service_role register_account creates account and session",
+    registered.status === 200 && typeof rpcAccountId === "string",
+    `status ${registered.status}`,
+  );
+
+  if (typeof rpcAccountId === "string") {
+    const createdSession = await req(
+      `/rest/v1/user_sessions?select=token_hash,user_id&token_hash=eq.${encodeURIComponent(rpcToken1)}`,
+      { key: serviceKey },
+    );
+    report(
+      "register_account created the session atomically",
+      createdSession.status === 200 &&
+        Array.isArray(createdSession.data) &&
+        createdSession.data.length === 1 &&
+        createdSession.data[0].user_id === rpcAccountId,
+      `status ${createdSession.status}`,
+    );
+
+    const changed = await req("/rest/v1/rpc/change_account_password", {
+      key: serviceKey,
+      method: "POST",
+      body: {
+        p_user_id: rpcAccountId,
+        p_password_hash: rpcPasswordHash2,
+        p_token_hash: rpcToken2,
+        p_expires_at: new Date(Date.now() + 60_000).toISOString(),
+      },
+    });
+    const updated = Array.isArray(changed.data)
+      ? changed.data[0]?.updated
+      : (changed.data?.updated ?? changed.data);
+    report(
+      "service_role change_account_password reports updated",
+      changed.status === 200 && updated === true,
+      `status ${changed.status}`,
+    );
+
+    const oldSession = await req(
+      `/rest/v1/user_sessions?select=token_hash&token_hash=eq.${encodeURIComponent(rpcToken1)}`,
+      { key: serviceKey },
+    );
+    const newSession = await req(
+      `/rest/v1/user_sessions?select=token_hash&token_hash=eq.${encodeURIComponent(rpcToken2)}`,
+      { key: serviceKey },
+    );
+    report(
+      "change_account_password rotated sessions atomically",
+      oldSession.status === 200 &&
+        Array.isArray(oldSession.data) &&
+        oldSession.data.length === 0 &&
+        newSession.status === 200 &&
+        Array.isArray(newSession.data) &&
+        newSession.data.length === 1,
+      `old ${oldSession.status}, new ${newSession.status}`,
+    );
+
+    const account = await req(
+      `/rest/v1/user_accounts?select=password_hash&id=eq.${rpcAccountId}`,
+      { key: serviceKey },
+    );
+    report(
+      "change_account_password updated the stored hash",
+      account.status === 200 &&
+        Array.isArray(account.data) &&
+        account.data.length === 1 &&
+        account.data[0].password_hash === rpcPasswordHash2,
+      `status ${account.status}`,
+    );
+  }
+} finally {
+  const cleanupRpcSessions = await req(
+    `/rest/v1/user_sessions?token_hash=in.(${encodeURIComponent(rpcToken1)},${encodeURIComponent(rpcToken2)})`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  report(
+    "temporary RPC sessions cleaned up",
+    cleanupRpcSessions.status === 204 || cleanupRpcSessions.status === 200,
+    `status ${cleanupRpcSessions.status}`,
+  );
+  const cleanupRpcAccount = await req(
+    `/rest/v1/user_accounts?username_key=eq.${encodeURIComponent(rpcUsernameKey)}`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  report(
+    "temporary RPC account cleaned up",
+    cleanupRpcAccount.status === 204 || cleanupRpcAccount.status === 200,
+    `status ${cleanupRpcAccount.status}`,
   );
 }
 
