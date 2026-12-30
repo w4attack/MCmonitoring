@@ -11,6 +11,10 @@ const rateAndStatsSql = readFileSync(
   resolve(process.cwd(), "supabase/migrations/0003_rate_limit_and_daily_stats_rpc.sql"),
   "utf8",
 );
+const accountsSql = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/0004_user_accounts.sql"),
+  "utf8",
+);
 
 const tables = [
   "servers",
@@ -38,7 +42,17 @@ describe("database security contracts", () => {
     expect(initSql).toMatch(
       /revoke all on all sequences in schema public from anon, authenticated;/,
     );
-    expect(initSql).toMatch(/grant select on public\.servers to anon, authenticated;/);
+  });
+
+  it("replaces public server table select with public-column grants only", () => {
+    expect(accountsSql).toMatch(/revoke select on table public\.servers from anon, authenticated;/);
+    expect(accountsSql).toMatch(
+      /grant select \(id, slug, name, ip, port, edition, description, tags, website_url, discord_url, status, verified, featured, created_at, updated_at\) on table public\.servers to anon, authenticated;/,
+    );
+    expect(accountsSql).not.toMatch(/grant select on (table )?public\.servers to anon, authenticated;/);
+    expect(accountsSql).not.toMatch(
+      /grant select[^\n]*(contact_email|submitted_by|submitted_username|reject_reason)/,
+    );
   });
 
   it("keeps the usage-increment function security definer and service-role only", () => {

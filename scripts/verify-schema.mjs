@@ -1,4 +1,4 @@
-// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0003).
+// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0004).
 // Usage: node scripts/verify-schema.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY from .env
 // Never prints secret values.
@@ -65,19 +65,30 @@ const tables = [
   "api_usage_daily",
   "site_settings",
   "rate_limit_hits",
+  "user_accounts",
+  "user_sessions",
 ];
+
+const PUBLIC_SERVER_COLUMNS =
+  "id,slug,name,ip,port,edition,description,tags,website_url,discord_url,status,verified,featured,created_at,updated_at";
+const PRIVATE_SERVER_COLUMNS = ["contact_email", "submitted_by", "submitted_username", "reject_reason"];
 
 for (const table of tables) {
   const r = await req(`/rest/v1/${table}?select=*&limit=1`, { key: serviceKey });
   report(`table exists: ${table}`, r.status === 200, `status ${r.status}`);
 }
 
-const anonRead = await req("/rest/v1/servers?select=id,status", { key: anonKey });
+const anonRead = await req(`/rest/v1/servers?select=${PUBLIC_SERVER_COLUMNS}`, { key: anonKey });
 report(
-  "anon can read servers (approved only policy)",
+  "anon can read public server columns (approved only policy)",
   anonRead.status === 200 && Array.isArray(anonRead.data) && anonRead.data.every((s) => s.status === "approved"),
   `status ${anonRead.status}, rows ${Array.isArray(anonRead.data) ? anonRead.data.length : "?"}`,
 );
+
+for (const column of PRIVATE_SERVER_COLUMNS) {
+  const r = await req(`/rest/v1/servers?select=${column}&limit=1`, { key: anonKey });
+  report(`anon cannot select servers.${column}`, denied(r), `status ${r.status}`);
+}
 
 const anonInsertServer = await req("/rest/v1/servers", {
   key: anonKey,
@@ -98,6 +109,8 @@ for (const table of [
   "site_settings",
   "votes",
   "rate_limit_hits",
+  "user_accounts",
+  "user_sessions",
 ]) {
   const r = await req(`/rest/v1/${table}`, {
     key: anonKey,
@@ -107,9 +120,36 @@ for (const table of [
   report(`anon cannot insert ${table}`, denied(r), `status ${r.status}`);
 }
 
-for (const table of ["api_keys", "site_settings", "votes", "server_checks", "server_daily_stats", "api_usage_daily", "rate_limit_hits"]) {
+for (const table of ["api_keys", "site_settings", "votes", "server_checks", "server_daily_stats", "api_usage_daily", "rate_limit_hits", "user_accounts", "user_sessions"]) {
   const r = await req(`/rest/v1/${table}?select=*&limit=1`, { key: anonKey });
   report(`anon cannot read ${table}`, denied(r), `status ${r.status}`);
+}
+
+const accountTableChecks = [
+  {
+    table: "user_accounts",
+    filter: "id=eq.00000000-0000-0000-0000-000000000000",
+    body: { username: "hacked" },
+  },
+  {
+    table: "user_sessions",
+    filter: "token_hash=eq.verify-anon",
+    body: { expires_at: "2030-01-01T00:00:00.000Z" },
+  },
+];
+for (const { table, filter, body } of accountTableChecks) {
+  const update = await req(`/rest/v1/${table}?${filter}`, {
+    key: anonKey,
+    method: "PATCH",
+    body,
+  });
+  report(`anon cannot update ${table}`, denied(update), `status ${update.status}`);
+
+  const remove = await req(`/rest/v1/${table}?${filter}`, {
+    key: anonKey,
+    method: "DELETE",
+  });
+  report(`anon cannot delete ${table}`, denied(remove), `status ${remove.status}`);
 }
 
 const anonUpdate = await req("/rest/v1/servers?id=eq.00000000-0000-0000-0000-000000000000", {
@@ -283,6 +323,93 @@ try {
     method: "DELETE",
   });
   report("temporary RLS rows cleaned up", cleanup.status === 204 || cleanup.status === 200, `status ${cleanup.status}`);
+}
+
+const accountSuffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+const tempUsername = `verify_${accountSuffix}`.slice(0, 20);
+const tempUsernameKey = tempUsername.toLowerCase();
+const tempTokenHash = `verify_session_${accountSuffix}`;
+let tempAccountId = null;
+try {
+  const insertedAccount = await req("/rest/v1/user_accounts?select=id,username", {
+    key: serviceKey,
+    method: "POST",
+    body: {
+      username: tempUsername,
+      username_key: tempUsernameKey,
+      password_hash: "scrypt$16384$8$1$verify$verify",
+    },
+  });
+  tempAccountId = Array.isArray(insertedAccount.data)
+    ? insertedAccount.data[0]?.id
+    : insertedAccount.data?.id;
+  report(
+    "service_role can insert temporary account",
+    insertedAccount.status === 201 && typeof tempAccountId === "string",
+    `status ${insertedAccount.status}`,
+  );
+
+  if (typeof tempAccountId === "string") {
+    const insertedSession = await req("/rest/v1/user_sessions", {
+      key: serviceKey,
+      method: "POST",
+      body: {
+        token_hash: tempTokenHash,
+        user_id: tempAccountId,
+        expires_at: new Date(Date.now() + 60_000).toISOString(),
+      },
+    });
+    report(
+      "service_role can insert temporary session",
+      insertedSession.status === 201,
+      `status ${insertedSession.status}`,
+    );
+
+    const selectedSession = await req(
+      `/rest/v1/user_sessions?select=token_hash,user_id,expires_at&token_hash=eq.${encodeURIComponent(tempTokenHash)}`,
+      { key: serviceKey },
+    );
+    report(
+      "service_role can select temporary session",
+      selectedSession.status === 200 &&
+        Array.isArray(selectedSession.data) &&
+        selectedSession.data.length === 1 &&
+        selectedSession.data[0].user_id === tempAccountId,
+      `status ${selectedSession.status}`,
+    );
+
+    const selectedAccount = await req(
+      `/rest/v1/user_accounts?select=id,username&username_key=eq.${encodeURIComponent(tempUsernameKey)}`,
+      { key: serviceKey },
+    );
+    report(
+      "service_role can select temporary account",
+      selectedAccount.status === 200 &&
+        Array.isArray(selectedAccount.data) &&
+        selectedAccount.data.length === 1,
+      `status ${selectedAccount.status}`,
+    );
+  }
+} finally {
+  const cleanupSession = await req(
+    `/rest/v1/user_sessions?token_hash=eq.${encodeURIComponent(tempTokenHash)}`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  report(
+    "temporary session cleaned up",
+    cleanupSession.status === 204 || cleanupSession.status === 200,
+    `status ${cleanupSession.status}`,
+  );
+
+  const cleanupAccount = await req(
+    `/rest/v1/user_accounts?username_key=eq.${encodeURIComponent(tempUsernameKey)}`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  report(
+    "temporary account cleaned up",
+    cleanupAccount.status === 204 || cleanupAccount.status === 200,
+    `status ${cleanupAccount.status}`,
+  );
 }
 
 console.log(failed === 0 ? "\nALL CHECKS PASSED" : `\n${failed} CHECK(S) FAILED`);
