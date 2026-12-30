@@ -16,24 +16,12 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { parseResponseError } from "@/lib/http/parse-response-error";
 
 const EDITION_LABELS: Record<Edition, string> = {
   java: "Java",
   bedrock: "Bedrock",
 };
-
-function parseResponseError(data: unknown): { error: string | null; errors: Record<string, string> } {
-  if (!data || typeof data !== "object") return { error: null, errors: {} };
-  const record = data as Record<string, unknown>;
-  const error = typeof record.error === "string" ? record.error : null;
-  const errors: Record<string, string> = {};
-  if (record.errors && typeof record.errors === "object" && !Array.isArray(record.errors)) {
-    for (const [key, value] of Object.entries(record.errors as Record<string, unknown>)) {
-      if (typeof value === "string") errors[key] = value;
-    }
-  }
-  return { error, errors };
-}
 
 export function AdminServerEditForm({ server }: { server: AdminServerDetail }) {
   const router = useRouter();

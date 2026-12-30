@@ -6,21 +6,9 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { parseResponseError } from "@/lib/http/parse-response-error";
 
 type FieldErrors = { username?: string; password?: string };
-
-function parseResponseError(data: unknown): { error: string | null; errors: FieldErrors } {
-  if (!data || typeof data !== "object") return { error: null, errors: {} };
-  const record = data as Record<string, unknown>;
-  const error = typeof record.error === "string" ? record.error : null;
-  const errors: FieldErrors = {};
-  if (record.errors && typeof record.errors === "object" && !Array.isArray(record.errors)) {
-    const raw = record.errors as Record<string, unknown>;
-    if (typeof raw.username === "string") errors.username = raw.username;
-    if (typeof raw.password === "string") errors.password = raw.password;
-  }
-  return { error, errors };
-}
 
 export function RegisterForm() {
   const router = useRouter();

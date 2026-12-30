@@ -5,21 +5,9 @@ import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { parseResponseError } from "@/lib/http/parse-response-error";
 
 type FieldErrors = { currentPassword?: string; newPassword?: string };
-
-function parseResponseError(data: unknown): { error: string | null; errors: FieldErrors } {
-  if (!data || typeof data !== "object") return { error: null, errors: {} };
-  const record = data as Record<string, unknown>;
-  const error = typeof record.error === "string" ? record.error : null;
-  const errors: FieldErrors = {};
-  if (record.errors && typeof record.errors === "object" && !Array.isArray(record.errors)) {
-    const raw = record.errors as Record<string, unknown>;
-    if (typeof raw.currentPassword === "string") errors.currentPassword = raw.currentPassword;
-    if (typeof raw.newPassword === "string") errors.newPassword = raw.newPassword;
-  }
-  return { error, errors };
-}
 
 export function PasswordChangeForm() {
   const router = useRouter();
