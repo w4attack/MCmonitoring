@@ -109,6 +109,8 @@
 ## Post-release enhancements
 - [x] **T-960** Visual design refresh: Minecraft observatory / blueprint-and-pixel direction across public + admin UI using the existing palette tokens, CSS-only motifs, and no new dependencies; catalog summary helper + tests; mobile/desktop browser QA
   - Done when: full suite/lint/typecheck/build green, screenshots reviewed at 390+360 and 1440, no overflow/console/page errors, temporary QA data cleaned up.
+- [x] **T-970** User accounts + submission attribution: optional username/password accounts (scrypt hashes, hashed 30-day session tokens), `/register` `/login` `/account`, header login state, submission attribution (`submitted_by`/`submitted_username`), admin `submission_contact_mode` setting (`optional`/`hidden`/`required`) with gear link, admin attribution display; migration `0004_user_accounts.sql` applied live
+  - Done when: full suite/lint/typecheck/build green, live migration/RLS `verify-schema.mjs` passes, desktop 1440×900 + mobile 390×844 + 360px browser QA passes with temporary rows cleaned, deployed and production smoke-checked.
 
 ## Parallel work map
 | Group | Tasks | Touch (files/modules) | Conflicts with |
