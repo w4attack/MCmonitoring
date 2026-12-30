@@ -34,9 +34,10 @@ function report(name, ok, detail) {
   if (!ok) failed += 1;
 }
 
-async function req(path, { key, method = "GET", body } = {}) {
+async function req(path, { key, method = "GET", body, prefer } = {}) {
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (prefer) headers.Prefer = prefer;
   const res = await fetch(`${url}${path}`, {
     method,
     headers,
@@ -334,6 +335,7 @@ try {
   const insertedAccount = await req("/rest/v1/user_accounts?select=id,username", {
     key: serviceKey,
     method: "POST",
+    prefer: "return=representation",
     body: {
       username: tempUsername,
       username_key: tempUsernameKey,
