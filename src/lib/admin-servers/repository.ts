@@ -17,7 +17,7 @@ import {
 } from "./types";
 
 const LIST_COLUMNS =
-  "id, slug, name, ip, port, edition, status, reject_reason, verified, featured, contact_email, created_at, updated_at";
+  "id, slug, name, ip, port, edition, status, reject_reason, verified, featured, contact_email, submitted_username, created_at, updated_at";
 const DETAIL_COLUMNS = `${LIST_COLUMNS}, description, tags, website_url, discord_url`;
 
 interface AdminServerListRow {
@@ -32,6 +32,7 @@ interface AdminServerListRow {
   verified: boolean;
   featured: boolean;
   contact_email: string | null;
+  submitted_username: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -70,6 +71,7 @@ function mapListRow(row: AdminServerListRow): AdminServerListItem {
     verified: Boolean(row.verified),
     featured: Boolean(row.featured),
     contactEmail: row.contact_email,
+    submitterUsername: row.submitted_username,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

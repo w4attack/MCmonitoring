@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/ui/BrandMark";
+import { getCurrentUser } from "@/lib/accounts";
 
 const navigation = [
   { href: "/", label: "Каталог" },
@@ -7,7 +8,9 @@ const navigation = [
   { href: "/api-docs", label: "API" },
 ];
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const user = await getCurrentUser();
+
   return (
     <header className="border-b border-border/80 bg-background/95 sm:sticky sm:top-0 sm:z-40">
       <div aria-hidden="true" className="pixel-strip h-1 opacity-60" />
@@ -38,6 +41,22 @@ export function SiteHeader() {
               ))}
             </ul>
           </nav>
+          {user ? (
+            <Link
+              href="/account"
+              title="Личный кабинет"
+              className="inline-flex min-h-11 max-w-40 items-center truncate rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:border-secondary/70 hover:text-secondary"
+            >
+              {user.username}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:border-secondary/70 hover:text-secondary"
+            >
+              Войти
+            </Link>
+          )}
           <span className="hidden items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-muted lg:inline-flex">
             <span className="status-pulse size-1.5 rounded-full bg-primary" aria-hidden="true" />
             Проверка каждые 5 минут

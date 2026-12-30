@@ -257,6 +257,15 @@ export function AdminServersList({ servers }: { servers: AdminServerListItem[] }
                   slug: <span className="font-mono text-foreground/80">{server.slug}</span> · ID:{" "}
                   <span className="font-mono text-foreground/80">{server.id}</span>
                 </p>
+                <div className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
+                  <p className="text-foreground">
+                    От:{" "}
+                    <span className="font-medium">{server.submitterUsername ?? "Гость"}</span>
+                  </p>
+                  <p className="break-all text-foreground">
+                    Почта: <span>{server.contactEmail ?? "не указана"}</span>
+                  </p>
+                </div>
               </div>
               {server.status === "approved" && (
                 <Link
@@ -279,10 +288,6 @@ export function AdminServersList({ servers }: { servers: AdminServerListItem[] }
               <div className="min-w-0 rounded-lg bg-background/60 p-3">
                 <dt className="text-xs text-muted">Издание</dt>
                 <dd className="mt-1 font-medium text-foreground">{editionLabel}</dd>
-              </div>
-              <div className="min-w-0 rounded-lg bg-background/60 p-3">
-                <dt className="text-xs text-muted">Контакт</dt>
-                <dd className="mt-1 break-all text-foreground">{server.contactEmail}</dd>
               </div>
               <div className="min-w-0 rounded-lg bg-background/60 p-3">
                 <dt className="text-xs text-muted">Создан</dt>

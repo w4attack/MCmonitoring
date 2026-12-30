@@ -89,6 +89,14 @@ export default async function AdminServerEditPage({ params }: AdminServerEditPag
             Публичный адрес:{" "}
             <span className="font-mono text-foreground/80">/server/{server.slug}</span>
           </p>
+          <div className="flex flex-col gap-1 text-sm sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <p className="text-foreground">
+              От: <span className="font-medium">{server.submitterUsername ?? "Гость"}</span>
+            </p>
+            <p className="break-all text-foreground">
+              Почта: <span>{server.contactEmail ?? "не указана"}</span>
+            </p>
+          </div>
         </div>
         {server.status === "approved" && (
           <Link

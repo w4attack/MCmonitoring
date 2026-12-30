@@ -31,6 +31,7 @@ const LIST_ROW = {
   verified: false,
   featured: true,
   contact_email: "owner@example.com",
+  submitted_username: "Alice",
   created_at: "2026-12-28T10:00:00.000Z",
   updated_at: "2026-12-28T10:05:00.000Z",
 };
@@ -80,10 +81,32 @@ describe("createAdminServersRepository list and counts", () => {
         verified: false,
         featured: true,
         contactEmail: "owner@example.com",
+        submitterUsername: "Alice",
         createdAt: "2026-12-28T10:00:00.000Z",
         updatedAt: "2026-12-28T10:05:00.000Z",
       },
     ]);
+  });
+
+  it("maps guest submissions with no submitter and no email", async () => {
+    const builder = builderWithResult({
+      data: [
+        {
+          ...LIST_ROW,
+          contact_email: null,
+          submitted_username: null,
+        },
+      ],
+      error: null,
+      count: 1,
+    });
+    const client = { from: vi.fn(() => builder) } as unknown as SupabaseClient;
+    const repository = createAdminServersRepository(client);
+
+    const result = await repository.list({ status: "all", page: 1, pageSize: 20 });
+
+    expect(result.items[0]?.contactEmail).toBeNull();
+    expect(result.items[0]?.submitterUsername).toBeNull();
   });
 
   it("filters by status and returns an empty list when count is missing", async () => {
@@ -155,7 +178,7 @@ describe("createAdminServersRepository details", () => {
 
     const detail = await repository.getById(ID);
     expect(builder.select).toHaveBeenCalledWith(
-      "id, slug, name, ip, port, edition, status, reject_reason, verified, featured, contact_email, created_at, updated_at, description, tags, website_url, discord_url",
+      "id, slug, name, ip, port, edition, status, reject_reason, verified, featured, contact_email, submitted_username, created_at, updated_at, description, tags, website_url, discord_url",
     );
     expect(builder.eq).toHaveBeenCalledWith("id", ID);
     expect(detail).toEqual<AdminServerDetail>({
@@ -170,6 +193,7 @@ describe("createAdminServersRepository details", () => {
       verified: false,
       featured: true,
       contactEmail: "owner@example.com",
+      submitterUsername: "Alice",
       createdAt: "2026-12-28T10:00:00.000Z",
       updatedAt: "2026-12-28T10:05:00.000Z",
       description: "Уютный сервер для игры с друзьями.",
@@ -179,9 +203,9 @@ describe("createAdminServersRepository details", () => {
     });
   });
 
-  it("maps a nullable contact email to null", async () => {
+  it("maps a nullable contact email and submitter username to null", async () => {
     const builder = builderWithResult({
-      data: { ...DETAIL_ROW, contact_email: null },
+      data: { ...DETAIL_ROW, contact_email: null, submitted_username: null },
       error: null,
     });
     const client = { from: vi.fn(() => builder) } as unknown as SupabaseClient;
@@ -189,6 +213,7 @@ describe("createAdminServersRepository details", () => {
 
     const detail = await repository.getById(ID);
     expect(detail?.contactEmail).toBeNull();
+    expect(detail?.submitterUsername).toBeNull();
   });
 
   it("returns null when detail is missing and throws on database errors", async () => {

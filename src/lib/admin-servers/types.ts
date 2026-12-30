@@ -23,6 +23,7 @@ export interface AdminServerListItem {
   verified: boolean;
   featured: boolean;
   contactEmail: string | null;
+  submitterUsername: string | null;
   createdAt: string;
   updatedAt: string;
 }
