@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 
 export function fieldControlClasses(invalid: boolean, className?: string): string {
   return cn(
-    "w-full rounded-lg border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted/70 transition-colors hover:border-muted/70 disabled:cursor-not-allowed disabled:opacity-50",
+    "min-h-11 w-full rounded-xl border bg-background/80 px-3.5 py-2 text-sm text-foreground placeholder:text-muted/60 transition-colors hover:border-muted/60 focus:border-secondary disabled:cursor-not-allowed disabled:opacity-50",
     invalid ? "border-offline" : "border-border",
     className,
   );

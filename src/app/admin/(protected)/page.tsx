@@ -44,7 +44,8 @@ export default async function AdminDashboardPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="flex flex-col gap-3">
+        <Card className="relative flex flex-col gap-3 overflow-hidden">
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-foreground">Серверы</h2>
             <p className="text-sm text-muted">
@@ -52,13 +53,15 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           {counts && (
-            <div className="rounded-lg border border-border bg-background/60 p-3 text-sm">
+            <div className="rounded-xl border border-border bg-background/60 p-3 text-sm">
               <p className="text-muted">
                 Ожидают проверки:{" "}
-                <span className="text-lg font-bold text-warning">{counts.pending}</span>
+                <span className="font-mono text-lg font-bold text-warning">{counts.pending}</span>
               </p>
               <p className="mt-1 text-xs text-muted">
-                Всего: {counts.all} · Одобрено: {counts.approved} · Отклонено: {counts.rejected}
+                Всего: <span className="font-mono text-foreground">{counts.all}</span> · Одобрено:{" "}
+                <span className="font-mono text-foreground">{counts.approved}</span> · Отклонено:{" "}
+                <span className="font-mono text-foreground">{counts.rejected}</span>
               </p>
             </div>
           )}
@@ -77,7 +80,8 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
         </Card>
-        <Card className="flex flex-col gap-2">
+        <Card className="relative flex flex-col gap-2 overflow-hidden">
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-secondary" />
           <h2 className="text-base font-semibold text-foreground">Настройки</h2>
           <p className="text-sm text-muted">
             Управление тем, какие метрики показывать на публичных страницах.
@@ -91,7 +95,8 @@ export default async function AdminDashboardPage() {
             </Link>
           </div>
         </Card>
-        <Card className="flex flex-col gap-2">
+        <Card className="relative flex flex-col gap-2 overflow-hidden">
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gold" />
           <h2 className="text-base font-semibold text-foreground">API-ключи</h2>
           <p className="text-sm text-muted">
             Создание и отзыв ключей, статистика запросов публичного API.

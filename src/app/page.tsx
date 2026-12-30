@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   applyCatalogQuery,
   buildCatalogHref,
+  buildCatalogSummary,
   getCatalogEmptyView,
   hasActiveFilters,
   parseCatalogSearchParams,
@@ -16,6 +17,7 @@ import {
 import { loadDisplayMetrics } from "@/lib/settings/repository";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CatalogFilters } from "@/components/catalog/CatalogFilters";
+import { CatalogHero } from "@/components/catalog/CatalogHero";
 import { Pagination } from "@/components/catalog/Pagination";
 import { ServerCard } from "@/components/catalog/ServerCard";
 import { Alert } from "@/components/ui/Alert";
@@ -61,26 +63,10 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const query = parseCatalogSearchParams(resolvedParams);
   const { cards, displayMetrics, failed } = await loadCatalogData();
 
-  const header = (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Каталог Minecraft-серверов
-        </h1>
-        <p className="text-sm text-muted sm:text-base">
-          Актуальный статус, игроки онлайн и аптайм Java и Bedrock серверов.
-        </p>
-      </div>
-      <Link href="/add" className={buttonClasses({ className: "w-fit" })}>
-        Добавить сервер
-      </Link>
-    </header>
-  );
-
   if (failed) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-        {header}
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+        <CatalogHero summary={null} />
         <Alert variant="error" title="Не удалось загрузить каталог">
           Сервис проверки временно недоступен. Попробуйте обновить страницу чуть позже.
         </Alert>
@@ -88,11 +74,11 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     );
   }
 
+  const summary = buildCatalogSummary(cards, displayMetrics);
   const result = applyCatalogQuery(cards, query);
-  const filtersActive = hasActiveFilters(query);
   const emptyView = getCatalogEmptyView({
     total: result.total,
-    hasFilters: filtersActive,
+    hasFilters: hasActiveFilters(query),
     page: query.page,
     totalPages: result.totalPages,
   });
@@ -105,50 +91,58 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         : "/";
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      {header}
+    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-10">
+      <CatalogHero summary={summary} />
 
-      <CatalogFilters query={query} />
-
-      {!emptyView && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-          <p>
-            Найдено серверов:{" "}
-            <span className="font-semibold text-foreground">{result.total}</span>
-          </p>
-          {result.totalPages > 1 && (
-            <p>
-              Страница {query.page} из {result.totalPages}
+      <section id="catalog" aria-labelledby="catalog-heading" className="scroll-mt-24 space-y-5">
+        <div className="flex flex-col gap-2 border-b border-border/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <h2
+              id="catalog-heading"
+              className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+            >
+              Серверы в каталоге
+            </h2>
+            <p className="text-sm text-muted">
+              Выберите сервер по изданию, жанру или текущему онлайну.
+            </p>
+          </div>
+          {!emptyView && (
+            <p className="text-sm text-muted">
+              Найдено серверов:{" "}
+              <span className="font-mono font-semibold text-foreground">{result.total}</span>
             </p>
           )}
         </div>
-      )}
 
-      {emptyView ? (
-        <EmptyState
-          title={emptyView.title}
-          description={emptyView.description}
-          action={
-            <Link
-              href={emptyHref}
-              className={buttonClasses({
-                variant: emptyView.actionKind === "add" ? "primary" : "secondary",
-              })}
-            >
-              {emptyView.actionLabel}
-            </Link>
-          }
-        />
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {result.pageItems.map((server) => (
-              <ServerCard key={server.id} server={server} displayMetrics={displayMetrics} />
-            ))}
-          </div>
-          <Pagination query={query} page={query.page} totalPages={result.totalPages} />
-        </>
-      )}
+        <CatalogFilters query={query} />
+
+        {emptyView ? (
+          <EmptyState
+            title={emptyView.title}
+            description={emptyView.description}
+            action={
+              <Link
+                href={emptyHref}
+                className={buttonClasses({
+                  variant: emptyView.actionKind === "add" ? "primary" : "secondary",
+                })}
+              >
+                {emptyView.actionLabel}
+              </Link>
+            }
+          />
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {result.pageItems.map((server) => (
+                <ServerCard key={server.id} server={server} displayMetrics={displayMetrics} />
+              ))}
+            </div>
+            <Pagination query={query} page={query.page} totalPages={result.totalPages} />
+          </>
+        )}
+      </section>
     </div>
   );
 }

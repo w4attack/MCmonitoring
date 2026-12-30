@@ -88,24 +88,36 @@ export default async function ServerPage({ params }: ServerPageProps) {
   const showCharts = getVisibleChartMetrics(data.displayMetrics).any;
   const { websiteUrl, discordUrl } = view.links;
 
+  const statusBarClass =
+    view.status === "online"
+      ? "bg-primary"
+      : view.status === "offline"
+        ? "bg-offline"
+        : "bg-border";
+
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
       {backLink}
 
-      <header className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <header className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${statusBarClass}`} />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={view.status} />
+            <Badge variant="info">{editionLabel}</Badge>
+            {view.verified && <Badge variant="gold">Проверен</Badge>}
+            {view.featured && <Badge variant="warning">Рекомендуем</Badge>}
+          </div>
           <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {view.name}
           </h1>
-          <StatusBadge status={view.status} className="w-fit shrink-0" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="info">{editionLabel}</Badge>
-          {view.verified && <Badge variant="gold">Проверен</Badge>}
-          {view.featured && <Badge variant="warning">Рекомендуем</Badge>}
-          {view.tags.map((tag) => (
-            <Badge key={tag}>{tag}</Badge>
-          ))}
+          {view.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {view.tags.map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
+              ))}
+            </div>
+          )}
         </div>
       </header>
 
@@ -141,37 +153,35 @@ export default async function ServerPage({ params }: ServerPageProps) {
 
                 <dl className="grid gap-3 sm:grid-cols-2">
                   {data.displayMetrics.playersCount && (
-                    <div className="rounded-lg bg-background/60 p-3">
+                    <div className="rounded-xl border border-border/80 bg-background/60 p-3">
                       <dt className="text-xs text-muted">Игроки онлайн</dt>
-                      <dd className="mt-1 text-base font-semibold text-foreground">
+                      <dd className="mt-1 font-mono text-base font-semibold text-foreground">
                         {formatPlayers(view.playersOnline, view.playersMax)}
                       </dd>
                     </div>
                   )}
-                  <div className="rounded-lg bg-background/60 p-3">
+                  <div className="rounded-xl border border-border/80 bg-background/60 p-3">
                     <dt className="text-xs text-muted">Версия</dt>
                     <dd className="mt-1 break-words text-base font-semibold text-foreground">
                       {view.version ?? "—"}
                     </dd>
                   </div>
-                  <div className="rounded-lg bg-background/60 p-3">
+                  <div className="rounded-xl border border-border/80 bg-background/60 p-3">
                     <dt className="text-xs text-muted">Издание</dt>
                     <dd className="mt-1 text-base font-semibold text-foreground">{editionLabel}</dd>
                   </div>
-                  <div className="rounded-lg bg-background/60 p-3">
+                  <div className="rounded-xl border border-border/80 bg-background/60 p-3">
                     <dt className="text-xs text-muted">Задержка</dt>
-                    <dd className="mt-1 text-base font-semibold text-foreground">
+                    <dd className="mt-1 font-mono text-base font-semibold text-foreground">
                       {view.latencyMs !== null ? `${view.latencyMs} мс` : "—"}
                     </dd>
                   </div>
                 </dl>
 
                 {view.motd && (
-                  <div className="space-y-1">
-                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted">
-                      Сообщение сервера (MOTD)
-                    </h3>
-                    <p className="break-words rounded-lg bg-background/60 px-3 py-2 font-mono text-sm text-secondary">
+                  <div className="space-y-1.5">
+                    <h3 className="text-sm font-medium text-muted">Сообщение сервера (MOTD)</h3>
+                    <p className="break-words rounded-xl border border-border/80 border-l-2 border-l-secondary/60 bg-background/60 px-3 py-2 font-mono text-sm text-secondary">
                       {view.motd}
                     </p>
                   </div>
@@ -193,7 +203,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
           <Card className="space-y-3">
             <h2 className="text-lg font-semibold text-foreground">Подключение</h2>
             <CopyIpButton address={view.address} />
-            <p className="text-xs text-muted">
+            <p className="text-xs leading-relaxed text-muted">
               Добавьте этот адрес в Minecraft: «Сетевая игра» → «Добавить сервер».
             </p>
             {(websiteUrl || discordUrl) && (
@@ -224,7 +234,7 @@ export default async function ServerPage({ params }: ServerPageProps) {
 
           <Card className="space-y-3">
             <h2 className="text-lg font-semibold text-foreground">Поддержать сервер</h2>
-            <p className="text-sm text-muted">
+            <p className="text-sm leading-relaxed text-muted">
               Один голос в день помогает серверу подняться в каталоге.
             </p>
             <VoteButton serverId={data.server.id} initialVotesToday={data.votesToday} />

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AddServerForm } from "@/components/add/AddServerForm";
+import { Badge } from "@/components/ui/Badge";
+import { PixelTerrain } from "@/components/ui/PixelTerrain";
 
 export const metadata: Metadata = {
   title: "Добавить сервер",
@@ -9,15 +11,20 @@ export const metadata: Metadata = {
 
 export default function AddServerPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Добавить сервер
-        </h1>
-        <p className="text-sm text-muted sm:text-base">
-          Заполните форму — мы проверим сервер и добавим его в каталог. Обязательные поля
-          отмечены звёздочкой.
-        </p>
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <header className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 pb-16 sm:p-7 sm:pb-20">
+        <div aria-hidden="true" className="blueprint-grid absolute inset-0 opacity-70" />
+        <div className="relative space-y-3">
+          <Badge variant="info">Заявка на добавление</Badge>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Добавить сервер
+          </h1>
+          <p className="max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+            Заполните форму — мы проверим сервер и добавим его в каталог. Обязательные поля
+            отмечены звёздочкой.
+          </p>
+        </div>
+        <PixelTerrain className="pointer-events-none absolute inset-x-0 bottom-0 h-14 opacity-70 sm:h-16" />
       </header>
 
       <AddServerForm />

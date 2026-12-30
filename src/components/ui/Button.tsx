@@ -5,13 +5,14 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const baseClasses =
-  "inline-flex select-none items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex select-none items-center justify-center gap-2 rounded-xl border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-background hover:bg-primary/90",
-  secondary: "border border-border bg-surface text-foreground hover:border-secondary hover:text-secondary",
-  ghost: "text-foreground hover:bg-surface",
-  danger: "bg-offline text-background hover:bg-offline/90",
+  primary: "border-primary bg-primary text-background hover:border-primary/80 hover:bg-primary/90",
+  secondary:
+    "border-border bg-surface text-foreground hover:border-secondary/70 hover:bg-secondary/10 hover:text-secondary",
+  ghost: "border-transparent text-muted hover:bg-surface hover:text-foreground",
+  danger: "border-offline bg-offline text-background hover:border-offline/80 hover:bg-offline/90",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

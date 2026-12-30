@@ -47,7 +47,7 @@ export function CopyIpButton({ address }: { address: string }) {
 
   return (
     <div className="space-y-2">
-      <code className="block break-all rounded-lg bg-background px-3 py-2 font-mono text-sm text-secondary">
+      <code className="block break-all rounded-xl border border-border bg-background px-3 py-2.5 font-mono text-sm text-secondary">
         {address}
       </code>
       <Button type="button" variant="secondary" onClick={handleCopy} className="w-full">

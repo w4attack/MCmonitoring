@@ -106,6 +106,10 @@
 
 > Final gate: full suite, live URL works, report, tag `v1.0.0`.
 
+## Post-release enhancements
+- [x] **T-960** Visual design refresh: Minecraft observatory / blueprint-and-pixel direction across public + admin UI using the existing palette tokens, CSS-only motifs, and no new dependencies; catalog summary helper + tests; mobile/desktop browser QA
+  - Done when: full suite/lint/typecheck/build green, screenshots reviewed at 390+360 and 1440, no overflow/console/page errors, temporary QA data cleaned up.
+
 ## Parallel work map
 | Group | Tasks | Touch (files/modules) | Conflicts with |
 |---|---|---|---|

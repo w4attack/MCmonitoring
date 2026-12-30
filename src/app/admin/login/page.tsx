@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { Alert } from "@/components/ui/Alert";
+import { BrandMark } from "@/components/ui/BrandMark";
 
 export const metadata: Metadata = {
   title: "Вход в админ-панель",
@@ -29,14 +30,20 @@ export default async function AdminLoginPage({
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-10 sm:px-6 sm:py-16">
-      <header className="space-y-2">
-        <p className="text-sm font-semibold text-secondary">Админ-панель</p>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Вход в админ-панель
-        </h1>
-        <p className="text-sm text-muted sm:text-base">
-          Введите email и пароль администратора, чтобы продолжить.
-        </p>
+      <header className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div aria-hidden="true" className="blueprint-grid absolute inset-0 opacity-70" />
+        <div className="relative space-y-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-secondary">
+            <BrandMark className="size-7" />
+            Админ-панель
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Вход в админ-панель
+          </h1>
+          <p className="text-sm text-muted sm:text-base">
+            Введите email и пароль администратора, чтобы продолжить.
+          </p>
+        </div>
       </header>
 
       {notice && <Alert variant={notice.variant}>{notice.message}</Alert>}

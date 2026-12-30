@@ -41,11 +41,11 @@ function errorBadgeVariant(status: number): BadgeVariant {
 function CodeBlock({ title, code }: { title: string; code: string }) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</p>
+      <p className="text-xs font-semibold text-muted">{title}</p>
       <pre
         tabIndex={0}
         aria-label={title}
-        className="max-w-full overflow-x-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary sm:p-4 sm:text-sm"
+        className="max-w-full overflow-x-auto rounded-xl border border-border border-l-2 border-l-secondary/50 bg-background p-3 font-mono text-xs leading-relaxed text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary sm:p-4 sm:text-sm"
       >
         <code>{code}</code>
       </pre>
@@ -77,7 +77,7 @@ function DocsSection({
 
 function TableWrap({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full min-w-[560px] text-left text-sm">{children}</table>
     </div>
   );
@@ -101,40 +101,45 @@ export default async function ApiDocsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <header className="space-y-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="info">API v1</Badge>
-          <span className="text-xs font-medium text-muted">JSON · только чтение</span>
-        </div>
-        <div className="max-w-3xl space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            API для лаунчеров и сайтов
-          </h1>
-          <p className="text-sm leading-relaxed text-muted sm:text-base">
-            Публичный API MCmonitoring отдаёт данные о серверах из каталога в формате JSON.
-            Ключ доступа создаётся в админ-панели; все запросы защищены заголовком{" "}
-            <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-xs text-foreground sm:text-sm">
-              {docs.authHeader}
-            </code>
-            .
-          </p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href={docs.adminKeyPath}
-            className={buttonClasses({ className: `w-full sm:w-auto ${focusRing}` })}
-          >
-            Получить API-ключ
-          </Link>
-          <a
-            href="#quick-start"
-            className={buttonClasses({
-              variant: "secondary",
-              className: `w-full sm:w-auto ${focusRing}`,
-            })}
-          >
-            Быстрый старт
-          </a>
+      <header className="relative overflow-hidden rounded-3xl border border-border bg-surface p-5 sm:p-8">
+        <div aria-hidden="true" className="blueprint-grid absolute inset-0 opacity-80" />
+        <div className="relative space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="info">API v1</Badge>
+            <span className="rounded-full border border-border bg-background/80 px-2.5 py-1 text-xs font-medium text-muted">
+              JSON · только чтение
+            </span>
+          </div>
+          <div className="max-w-3xl space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
+              API для лаунчеров и сайтов
+            </h1>
+            <p className="text-sm leading-relaxed text-muted sm:text-base">
+              Публичный API MCmonitoring отдаёт данные о серверах из каталога в формате JSON.
+              Ключ доступа создаётся в админ-панели; все запросы защищены заголовком{" "}
+              <code className="rounded bg-background px-1.5 py-0.5 font-mono text-xs text-foreground sm:text-sm">
+                {docs.authHeader}
+              </code>
+              .
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link
+              href={docs.adminKeyPath}
+              className={buttonClasses({ className: `w-full sm:w-auto ${focusRing}` })}
+            >
+              Получить API-ключ
+            </Link>
+            <a
+              href="#quick-start"
+              className={buttonClasses({
+                variant: "secondary",
+                className: `w-full sm:w-auto ${focusRing}`,
+              })}
+            >
+              Быстрый старт
+            </a>
+          </div>
         </div>
       </header>
 
@@ -150,7 +155,7 @@ export default async function ApiDocsPage() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Содержание документации" className="lg:sticky lg:top-6">
           <Card className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Содержание</p>
+            <p className="text-xs font-semibold text-muted">Содержание</p>
             <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
               {navItems.map((item) => (
                 <li key={item.id}>

@@ -20,7 +20,7 @@ export function Badge({ variant = "neutral", className, ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-0.5 text-xs font-medium",
         variantClasses[variant],
         className,
       )}
@@ -40,8 +40,14 @@ const statusConfig: Record<ServerStatus, { label: string; variant: BadgeVariant 
 export function StatusBadge({ status, className }: { status: ServerStatus; className?: string }) {
   const config = statusConfig[status];
   return (
-    <Badge variant={config.variant} className={className}>
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+    <Badge variant={config.variant} className={cn("rounded-full", className)}>
+      <span
+        className={cn(
+          "size-1.5 rounded-full bg-current",
+          status === "online" && "status-pulse",
+        )}
+        aria-hidden="true"
+      />
       {config.label}
     </Badge>
   );

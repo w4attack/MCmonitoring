@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { PixelTerrain } from "@/components/ui/PixelTerrain";
 import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/cn";
 
@@ -52,21 +54,25 @@ function Section({
 export default function StyleguidePage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Дизайн-система
-        </h1>
-        <p className="max-w-2xl text-sm text-muted sm:text-base">
-          Палитра, типографика и базовые компоненты MCmonitoring. Все цвета берутся из токенов
-          темы, интерфейс собран mobile-first.
-        </p>
+      <header className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 pb-16 sm:p-7 sm:pb-20">
+        <div aria-hidden="true" className="blueprint-grid absolute inset-0 opacity-70" />
+        <div className="relative space-y-2">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Дизайн-система
+          </h1>
+          <p className="max-w-2xl text-sm text-muted sm:text-base">
+            Палитра, типографика и базовые компоненты MCmonitoring. Все цвета берутся из
+            токенов темы, интерфейс собран mobile-first.
+          </p>
+        </div>
+        <PixelTerrain className="pointer-events-none absolute inset-x-0 bottom-0 h-14 opacity-70 sm:h-16" />
       </header>
 
       <Section title="Палитра" description="Токены объявлены один раз в globals.css (@theme).">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {palette.map((color) => (
             <Card key={color.name} className="p-3">
-              <div className={cn("h-14 rounded-lg border border-border", color.swatch)} />
+              <div className={cn("h-14 rounded-xl border border-border", color.swatch)} />
               <p className="mt-2 text-sm font-semibold text-foreground">{color.name}</p>
               <p className="text-xs text-muted">
                 {color.hex} · {color.usage}
@@ -74,6 +80,26 @@ export default function StyleguidePage() {
             </Card>
           ))}
         </div>
+      </Section>
+
+      <Section
+        title="Фирменные элементы"
+        description="Куб-знак и пиксельный рельеф собираются из токенов темы."
+      >
+        <Card className="grid gap-5 sm:grid-cols-2">
+          <div className="flex items-center gap-4">
+            <div className="grid size-16 shrink-0 place-items-center rounded-2xl border border-border bg-background">
+              <BrandMark className="size-12" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">BrandMark</p>
+              <p className="text-xs text-muted">Знак в шапке, подвале и служебных панелях.</p>
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-border bg-background">
+            <PixelTerrain className="h-20" />
+          </div>
+        </Card>
       </Section>
 
       <Section title="Типографика">
@@ -145,7 +171,7 @@ export default function StyleguidePage() {
             <p className="text-sm text-muted">
               Игроков: <span className="font-semibold text-foreground">42 / 100</span>
             </p>
-            <p className="break-all rounded-lg bg-background px-3 py-2 font-mono text-sm text-secondary">
+            <p className="break-all rounded-xl border border-border bg-background px-3 py-2 font-mono text-sm text-secondary">
               play.example.com:25565
             </p>
           </Card>
@@ -162,7 +188,7 @@ export default function StyleguidePage() {
               <Badge>Креатив</Badge>
             </div>
             <p className="text-sm text-muted">Последняя проверка: 5 минут назад</p>
-            <p className="break-all rounded-lg bg-background px-3 py-2 font-mono text-sm text-secondary">
+            <p className="break-all rounded-xl border border-border bg-background px-3 py-2 font-mono text-sm text-secondary">
               bedrock.example.com:19132
             </p>
           </Card>

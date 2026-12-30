@@ -27,7 +27,7 @@ export function Pagination({
           Назад
         </Link>
       ) : (
-        <span className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted opacity-50">
+        <span className="inline-flex min-h-9 items-center rounded-xl border border-border px-3 text-sm text-muted opacity-50">
           Назад
         </span>
       )}
@@ -39,7 +39,7 @@ export function Pagination({
           Вперёд
         </Link>
       ) : (
-        <span className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted opacity-50">
+        <span className="inline-flex min-h-9 items-center rounded-xl border border-border px-3 text-sm text-muted opacity-50">
           Вперёд
         </span>
       )}

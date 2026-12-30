@@ -113,7 +113,7 @@ function MetricChart({
               contentStyle={{
                 backgroundColor: "var(--color-surface)",
                 border: "1px solid var(--color-border)",
-                borderRadius: "0.5rem",
+                borderRadius: "0.75rem",
                 color: "var(--color-foreground)",
                 fontSize: "0.75rem",
               }}
@@ -225,7 +225,7 @@ export function ServerCharts({ slug, initialStats, metrics }: ServerChartsProps)
         <div
           role="group"
           aria-label="Период статистики"
-          className="inline-flex rounded-lg border border-border bg-surface p-1"
+          className="inline-flex rounded-xl border border-border bg-surface p-1"
         >
           {STATS_PERIODS.map((item) => {
             const active = item === period;
@@ -236,7 +236,7 @@ export function ServerCharts({ slug, initialStats, metrics }: ServerChartsProps)
                 aria-pressed={active}
                 onClick={() => selectPeriod(item)}
                 className={cn(
-                  "min-h-9 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary",
+                  "min-h-9 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary",
                   active
                     ? "bg-primary text-background"
                     : "text-muted hover:bg-background/60 hover:text-foreground",
@@ -266,25 +266,25 @@ export function ServerCharts({ slug, initialStats, metrics }: ServerChartsProps)
         <>
           <div className="flex flex-wrap gap-3">
             {visible.uptime && (
-              <Card className="min-w-40 flex-1 space-y-1">
+              <Card key="uptime" className="min-w-40 flex-1 space-y-1">
                 <p className="text-xs text-muted">Аптайм</p>
-                <p className="text-xl font-semibold text-foreground">
+                <p className="font-mono text-xl font-semibold text-foreground">
                   {formatUptime(currentStats.summary.uptime)}
                 </p>
               </Card>
             )}
             {visible.avgPlayers && (
-              <Card className="min-w-40 flex-1 space-y-1">
+              <Card key="avgPlayers" className="min-w-40 flex-1 space-y-1">
                 <p className="text-xs text-muted">Средний онлайн</p>
-                <p className="text-xl font-semibold text-foreground">
+                <p className="font-mono text-xl font-semibold text-foreground">
                   {formatAvgPlayers(currentStats.summary.avgPlayers)}
                 </p>
               </Card>
             )}
             {visible.peakPlayers && (
-              <Card className="min-w-40 flex-1 space-y-1">
+              <Card key="peakPlayers" className="min-w-40 flex-1 space-y-1">
                 <p className="text-xs text-muted">Пик онлайна</p>
-                <p className="text-xl font-semibold text-foreground">
+                <p className="font-mono text-xl font-semibold text-foreground">
                   {formatPeakPlayers(currentStats.summary.peakPlayers)}
                 </p>
               </Card>
