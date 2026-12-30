@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminApiAuthResult } from "@/lib/auth/service";
-import { handleUpdateDisplaySettings } from "@/lib/settings";
+import { handleUpdateDisplaySettings, handleUpdateSubmissionContactSetting } from "@/lib/settings";
 import type { DisplayMetrics } from "@/lib/settings";
 
 const ADMIN_AUTH: AdminApiAuthResult = {
@@ -103,6 +103,90 @@ describe("handleUpdateDisplaySettings", () => {
       throw new Error("db down");
     });
     const response = await handleUpdateDisplaySettings(jsonRequest(VALID), {
+      authorize: vi.fn(async () => ADMIN_AUTH),
+      save,
+    });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: "Не удалось сохранить настройки. Попробуйте позже.",
+    });
+    expect(consoleError).toHaveBeenCalled();
+  });
+});
+
+describe("handleUpdateSubmissionContactSetting", () => {
+  it("returns auth errors before parsing the body or saving", async () => {
+    const cases: Array<{ result: AdminApiAuthResult; status: number; message: string }> = [
+      {
+        result: { ok: false, status: 401, error: "Требуется вход администратора." },
+        status: 401,
+        message: "Требуется вход администратора.",
+      },
+      {
+        result: { ok: false, status: 403, error: "Доступ запрещён." },
+        status: 403,
+        message: "Доступ запрещён.",
+      },
+      {
+        result: { ok: false, status: 503, error: "Не удалось проверить сессию администратора." },
+        status: 503,
+        message: "Не удалось проверить сессию администратора.",
+      },
+    ];
+
+    for (const testCase of cases) {
+      const save = vi.fn(async () => undefined);
+      const response = await handleUpdateSubmissionContactSetting(jsonRequest("{bad"), {
+        authorize: vi.fn(async () => testCase.result),
+        save,
+      });
+      expect(response.status).toBe(testCase.status);
+      expect(await response.json()).toEqual({ error: testCase.message });
+      expect(save).not.toHaveBeenCalled();
+    }
+  });
+
+  it("returns 400 for malformed JSON without saving", async () => {
+    const save = vi.fn(async () => undefined);
+    const response = await handleUpdateSubmissionContactSetting(jsonRequest("{bad"), {
+      authorize: vi.fn(async () => ADMIN_AUTH),
+      save,
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Некорректный запрос" });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for invalid mode without saving", async () => {
+    const save = vi.fn(async () => undefined);
+    const response = await handleUpdateSubmissionContactSetting(jsonRequest({ mode: "public" }), {
+      authorize: vi.fn(async () => ADMIN_AUTH),
+      save,
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "Некорректное значение настройки «Почта в заявках»",
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid mode and returns it", async () => {
+    const save = vi.fn(async () => undefined);
+    const response = await handleUpdateSubmissionContactSetting(jsonRequest({ mode: "required" }), {
+      authorize: vi.fn(async () => ADMIN_AUTH),
+      save,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, mode: "required" });
+    expect(save).toHaveBeenCalledWith("required");
+  });
+
+  it("returns 500 without leaking errors when saving fails", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const save = vi.fn(async () => {
+      throw new Error("db down");
+    });
+    const response = await handleUpdateSubmissionContactSetting(jsonRequest({ mode: "hidden" }), {
       authorize: vi.fn(async () => ADMIN_AUTH),
       save,
     });

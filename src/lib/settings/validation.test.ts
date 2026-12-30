@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDisplayMetricsInput } from "@/lib/settings";
+import { parseDisplayMetricsInput, parseSubmissionContactModeInput } from "@/lib/settings";
 
 const VALID = {
   uptime: true,
@@ -54,5 +54,29 @@ describe("parseDisplayMetricsInput", () => {
       peakPlayers: "true",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("parseSubmissionContactModeInput", () => {
+  it("accepts each valid mode in a mode object", () => {
+    for (const mode of ["optional", "hidden", "required"]) {
+      expect(parseSubmissionContactModeInput({ mode })).toEqual({ success: true, data: mode });
+    }
+  });
+
+  it("rejects unknown, null, missing and non-object input", () => {
+    const error = "Некорректное значение настройки «Почта в заявках»";
+    for (const input of [
+      { mode: "public" },
+      { mode: null },
+      {},
+      { mode: 1 },
+      null,
+      undefined,
+      "optional",
+      [],
+    ]) {
+      expect(parseSubmissionContactModeInput(input)).toEqual({ success: false, error });
+    }
   });
 });

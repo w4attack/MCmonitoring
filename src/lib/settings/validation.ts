@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { DISPLAY_METRIC_OPTIONS, type DisplayMetrics } from "./display-metrics";
+import {
+  isSubmissionContactMode,
+  type SubmissionContactMode,
+} from "./submission-contact";
 
 function invalidMessage(key: keyof DisplayMetrics): string {
   const option = DISPLAY_METRIC_OPTIONS.find((item) => item.key === key);
@@ -36,4 +40,20 @@ export function parseDisplayMetricsInput(input: unknown): DisplayMetricsInputPar
   }
 
   return { success: false, errors };
+}
+
+export type SubmissionContactModeInputParseResult =
+  | { success: true; data: SubmissionContactMode }
+  | { success: false; error: string };
+
+export function parseSubmissionContactModeInput(
+  input: unknown,
+): SubmissionContactModeInputParseResult {
+  if (input !== null && typeof input === "object" && !Array.isArray(input)) {
+    const mode = (input as Record<string, unknown>).mode;
+    if (isSubmissionContactMode(mode)) {
+      return { success: true, data: mode };
+    }
+  }
+  return { success: false, error: "Некорректное значение настройки «Почта в заявках»" };
 }
