@@ -22,12 +22,10 @@ export const metadata: Metadata = {
 export default async function AdminSettingsPage() {
   await requireAdminPage();
 
-  const client = createAdminClient();
-
   let metrics: DisplayMetrics | null = null;
   let metricsFailed = false;
   try {
-    metrics = await loadDisplayMetrics(client);
+    metrics = await loadDisplayMetrics(createAdminClient());
   } catch (error) {
     console.error("Failed to load admin display settings", error);
     metricsFailed = true;
@@ -36,7 +34,7 @@ export default async function AdminSettingsPage() {
   let contactMode: SubmissionContactMode | null = null;
   let contactFailed = false;
   try {
-    contactMode = await loadSubmissionContactMode(client);
+    contactMode = await loadSubmissionContactMode(createAdminClient());
   } catch (error) {
     console.error("Failed to load admin submission contact setting", error);
     contactFailed = true;
