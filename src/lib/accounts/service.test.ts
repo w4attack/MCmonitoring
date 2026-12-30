@@ -95,6 +95,12 @@ class InMemoryAccountRepository implements AccountRepository {
     this.sessions.delete(tokenHash);
   }
 
+  async deleteExpiredSessions(now: Date): Promise<void> {
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.expiresAt.getTime() <= now.getTime()) this.sessions.delete(tokenHash);
+    }
+  }
+
   async seedUser(username: string, password = PASSWORD, passwordHash?: string): Promise<PublicUser> {
     const hash = passwordHash ?? (await hashPassword(password));
     const user = { id: randomUUID(), username };
@@ -373,6 +379,46 @@ describe("loginAccount", () => {
     expect(result).toEqual({ status: "unavailable", error: expect.any(String) });
     expect(consoleError).toHaveBeenCalled();
     expect(consoleError.mock.calls.flat().map(String).join(" ")).not.toContain(PASSWORD);
+  });
+
+  it("deletes expired sessions after a successful login", async () => {
+    const repo = new InMemoryAccountRepository();
+    const user = await repo.seedUser("Alice");
+    const expiredHash = hashSessionToken("expired-token");
+    repo.sessions.set(expiredHash, {
+      userId: user.id,
+      expiresAt: new Date(NOW.getTime() - 1000),
+    });
+    const cleanup = vi.spyOn(repo, "deleteExpiredSessions");
+
+    const result = await loginAccount(
+      { username: "Alice", password: PASSWORD },
+      makeDeps(repo),
+      { ip: IP },
+    );
+
+    expect(result.status).toBe("success");
+    expect(cleanup).toHaveBeenCalledWith(NOW);
+    expect(repo.sessions.has(expiredHash)).toBe(false);
+    if (result.status === "success") {
+      expect(repo.sessions.has(hashSessionToken(result.sessionToken))).toBe(true);
+    }
+  });
+
+  it("keeps login working when expired-session cleanup fails", async () => {
+    const repo = new InMemoryAccountRepository();
+    await repo.seedUser("Alice");
+    vi.spyOn(repo, "deleteExpiredSessions").mockRejectedValue(new Error("cleanup down"));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const result = await loginAccount(
+      { username: "Alice", password: PASSWORD },
+      makeDeps(repo),
+      { ip: IP },
+    );
+
+    expect(result.status).toBe("success");
+    expect(consoleError).toHaveBeenCalled();
   });
 });
 

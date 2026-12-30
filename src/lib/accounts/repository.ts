@@ -162,5 +162,15 @@ export function createSupabaseAccountRepository(client: SupabaseClient): Account
         if (error) throw new Error(`${ERROR_PREFIX}: deleteSession: ${error.message}`);
       });
     },
+
+    async deleteExpiredSessions(now: Date): Promise<void> {
+      return withContext("deleteExpiredSessions", async () => {
+        const { error } = await client
+          .from("user_sessions")
+          .delete()
+          .lte("expires_at", now.toISOString());
+        if (error) throw new Error(`${ERROR_PREFIX}: deleteExpiredSessions: ${error.message}`);
+      });
+    },
   };
 }

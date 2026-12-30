@@ -124,6 +124,12 @@ class TestAccountRepository implements AccountRepository {
   async deleteSession(tokenHash: string): Promise<void> {
     this.sessions.delete(tokenHash);
   }
+
+  async deleteExpiredSessions(now: Date): Promise<void> {
+    for (const [tokenHash, session] of this.sessions) {
+      if (session.expiresAt.getTime() <= now.getTime()) this.sessions.delete(tokenHash);
+    }
+  }
 }
 
 function jsonRequest(

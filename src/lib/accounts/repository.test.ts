@@ -7,7 +7,7 @@ const USER = { id: USER_ID, username: "Steve_01" };
 
 function chain(result: unknown) {
   const builder: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "gt", "insert", "update", "delete"]) {
+  for (const method of ["select", "eq", "gt", "lte", "insert", "update", "delete"]) {
     builder[method] = vi.fn(() => builder);
   }
   builder.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
@@ -322,6 +322,24 @@ describe("createSupabaseAccountRepository sessions", () => {
     );
   });
 
+  it("deletes expired sessions up to the given time", async () => {
+    const builder = chain({ error: null });
+    const { client, from, builder: b } = clientWith(builder);
+    const now = new Date("2026-12-30T12:00:00.000Z");
+
+    await expect(
+      createSupabaseAccountRepository(client).deleteExpiredSessions(now),
+    ).resolves.toBeUndefined();
+    expect(from).toHaveBeenCalledWith("user_sessions");
+    expect(b.delete).toHaveBeenCalled();
+    expect(b.lte).toHaveBeenCalledWith("expires_at", now.toISOString());
+
+    const failed = clientWith(chain({ error: { message: "cleanup failed" } })).client;
+    await expect(
+      createSupabaseAccountRepository(failed).deleteExpiredSessions(now),
+    ).rejects.toThrow("accountRepository: deleteExpiredSessions: cleanup failed");
+  });
+
   it("wraps thrown database errors with context for every repository method", async () => {
     const throwingClient = {
       from: vi.fn(() => {
@@ -361,6 +379,7 @@ describe("createSupabaseAccountRepository sessions", () => {
       ["createSession", () => repository.createSession("token-hash", USER_ID, now)],
       ["findUserBySessionTokenHash", () => repository.findUserBySessionTokenHash("token-hash", now)],
       ["deleteSession", () => repository.deleteSession("token-hash")],
+      ["deleteExpiredSessions", () => repository.deleteExpiredSessions(now)],
     ];
 
     for (const [name, call] of calls) {

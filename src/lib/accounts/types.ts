@@ -34,5 +34,6 @@ export interface AccountRepository {
   createSession(tokenHash: string, userId: string, expiresAt: Date): Promise<void>;
   findUserBySessionTokenHash(tokenHash: string, now: Date): Promise<PublicUser | null>;
   deleteSession(tokenHash: string): Promise<void>;
+  deleteExpiredSessions(now: Date): Promise<void>;
   changePasswordWithSession(input: ChangePasswordWithSessionInput): Promise<boolean>;
 }

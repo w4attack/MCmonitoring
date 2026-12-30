@@ -145,6 +145,11 @@ export async function loginAccount(
       credentials.user.id,
       expiresAt,
     );
+    try {
+      await deps.repository.deleteExpiredSessions(now);
+    } catch (error) {
+      logFailure("expired session cleanup", error);
+    }
     return { status: "success", user: credentials.user, sessionToken, expiresAt };
   } catch (error) {
     logFailure("login", error);

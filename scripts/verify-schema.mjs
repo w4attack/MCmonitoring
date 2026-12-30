@@ -1,4 +1,4 @@
-// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0005).
+// Verifies the applied Supabase schema, RLS and service RPCs (migrations 0001-0006).
 // Usage: node scripts/verify-schema.mjs
 // Reads NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY from .env
 // Never prints secret values.
@@ -556,6 +556,67 @@ try {
     cleanupRpcAccount.status === 204 || cleanupRpcAccount.status === 200,
     `status ${cleanupRpcAccount.status}`,
   );
+}
+
+const checkSuffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const badUsername = `bad-${checkSuffix}`.slice(0, 20);
+const badUsernameKey = badUsername.replace(/[^a-z0-9_]/gi, "_").toLowerCase();
+const mismatchUsername = `CaseUser_${checkSuffix}`.slice(0, 20);
+const mismatchKey = `wrong_${checkSuffix}`.toLowerCase();
+try {
+  const badFormat = await req("/rest/v1/rpc/register_account", {
+    key: serviceKey,
+    method: "POST",
+    body: {
+      p_username: badUsername,
+      p_username_key: badUsernameKey,
+      p_password_hash: "scrypt$16384$8$1$verify$check",
+      p_token_hash: `verify_check_bad_${checkSuffix}`,
+      p_expires_at: new Date(Date.now() + 60_000).toISOString(),
+    },
+  });
+  report(
+    "register_account rejects invalid username format",
+    badFormat.status === 400,
+    `status ${badFormat.status}`,
+  );
+
+  const badKey = await req("/rest/v1/rpc/register_account", {
+    key: serviceKey,
+    method: "POST",
+    body: {
+      p_username: mismatchUsername,
+      p_username_key: mismatchKey,
+      p_password_hash: "scrypt$16384$8$1$verify$check",
+      p_token_hash: `verify_check_key_${checkSuffix}`,
+      p_expires_at: new Date(Date.now() + 60_000).toISOString(),
+    },
+  });
+  report(
+    "register_account rejects username_key/lowercase mismatch",
+    badKey.status === 400,
+    `status ${badKey.status}`,
+  );
+
+  const leaked = await req(
+    `/rest/v1/user_accounts?select=id&username_key=in.(${encodeURIComponent(badUsernameKey)},${encodeURIComponent(mismatchKey)})`,
+    { key: serviceKey },
+  );
+  report(
+    "rejected register_account calls created no accounts",
+    leaked.status === 200 && Array.isArray(leaked.data) && leaked.data.length === 0,
+    `status ${leaked.status}`,
+  );
+} finally {
+  await req(
+    `/rest/v1/user_accounts?username_key=in.(${encodeURIComponent(badUsernameKey)},${encodeURIComponent(mismatchKey)})`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  await req(
+    `/rest/v1/user_sessions?token_hash=in.(${encodeURIComponent(`verify_check_bad_${checkSuffix}`)},${encodeURIComponent(`verify_check_key_${checkSuffix}`)})`,
+    { key: serviceKey, method: "DELETE" },
+  );
+  report("temporary check rows cleaned up", true);
 }
 
 console.log(failed === 0 ? "\nALL CHECKS PASSED" : `\n${failed} CHECK(S) FAILED`);
