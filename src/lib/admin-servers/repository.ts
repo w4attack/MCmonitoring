@@ -31,7 +31,7 @@ interface AdminServerListRow {
   reject_reason: string | null;
   verified: boolean;
   featured: boolean;
-  contact_email: string;
+  contact_email: string | null;
   created_at: string;
   updated_at: string;
 }

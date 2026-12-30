@@ -28,8 +28,19 @@ export function toggleTag(tags: readonly string[], tag: string): string[] {
   return tags.includes(tag) ? tags.filter((item) => item !== tag) : [...tags, tag];
 }
 
-export function buildSubmissionPayload(values: AddServerFormValues): AddServerFormValues {
-  return { ...values, tags: [...values.tags] };
+export type SubmissionPayload = Omit<AddServerFormValues, "contactEmail"> & {
+  contactEmail?: string;
+};
+
+export function buildSubmissionPayload(
+  values: AddServerFormValues,
+  contactEmailMode: "required" | "optional" | "hidden" = "required",
+): SubmissionPayload {
+  const payload: SubmissionPayload = { ...values, tags: [...values.tags] };
+  if (contactEmailMode === "hidden") {
+    delete payload.contactEmail;
+  }
+  return payload;
 }
 
 export interface SubmissionErrorView {

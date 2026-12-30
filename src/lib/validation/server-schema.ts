@@ -22,9 +22,15 @@ export interface NormalizedServerInput {
   edition: Edition;
   description: string;
   tags: string[];
-  contactEmail: string;
+  contactEmail: string | null;
   websiteUrl?: string;
   discordUrl?: string;
+}
+
+export type ContactEmailMode = "required" | "optional" | "hidden";
+
+export interface ParseServerFormOptions {
+  contactEmailMode?: ContactEmailMode;
 }
 
 export type ParseServerFormResult =
@@ -94,61 +100,84 @@ const optionalUrlSchema = z
   .transform((v) => (v === undefined || v === "" ? undefined : v))
   .refine((v) => v === undefined || isHttpUrl(v), "Некорректная ссылка (нужен http:// или https://)");
 
-const serverSchema = z.object({
-  name: z
-    .string({ error: "Укажите название сервера" })
-    .trim()
-    .min(2, "Название: минимум 2 символа")
-    .max(40, "Название: максимум 40 символов"),
-  ip: z
-    .string({ error: "Укажите IP или домен" })
-    .trim()
-    .toLowerCase()
-    .refine(isValidHost, "Некорректный IP или домен"),
-  port: z.preprocess(
-    (value) => {
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (/^\d+$/.test(trimmed)) return Number(trimmed);
-      }
-      return value;
-    },
-    z
-      .number({ error: "Порт должен быть числом" })
-      .int("Порт должен быть целым числом")
-      .min(1, "Порт от 1 до 65535")
-      .max(65535, "Порт от 1 до 65535"),
-  ),
-  edition: z.enum(EDITIONS, { error: "Выберите издание: Java или Bedrock" }),
-  description: z
-    .string({ error: "Добавьте описание" })
-    .trim()
-    .min(10, "Описание: минимум 10 символов")
-    .max(500, "Описание: максимум 500 символов"),
-  tags: z
-    .array(z.string(), { error: "Выберите хотя бы один жанр" })
-    .min(1, "Выберите хотя бы один жанр")
-    .max(5, "Максимум 5 жанров")
-    .refine(
-      (tags) => tags.every((tag) => (ALLOWED_TAGS as readonly string[]).includes(tag)),
-      "Неизвестный жанр",
-    ),
-  contactEmail: z
-    .string({ error: "Укажите email" })
-    .trim()
-    .toLowerCase()
-    .max(254, "Email: максимум 254 символа")
-    .refine(isValidEmail, "Некорректный email"),
-  websiteUrl: optionalUrlSchema,
-  discordUrl: optionalUrlSchema,
-});
+const requiredContactEmailSchema = z
+  .string({ error: "Укажите email" })
+  .trim()
+  .toLowerCase()
+  .max(254, "Email: максимум 254 символа")
+  .refine(isValidEmail, "Некорректный email");
 
-export function parseServerForm(input: unknown): ParseServerFormResult {
+const optionalContactEmailSchema = z
+  .string({ error: "Некорректный email" })
+  .trim()
+  .toLowerCase()
+  .max(254, "Email: максимум 254 символа")
+  .nullable()
+  .optional()
+  .transform((value) => (value === undefined || value === null || value === "" ? null : value))
+  .refine((value) => value === null || isValidEmail(value), "Некорректный email");
+
+function createServerSchema(contactEmailMode: ContactEmailMode) {
+  return z.object({
+    name: z
+      .string({ error: "Укажите название сервера" })
+      .trim()
+      .min(2, "Название: минимум 2 символа")
+      .max(40, "Название: максимум 40 символов"),
+    ip: z
+      .string({ error: "Укажите IP или домен" })
+      .trim()
+      .toLowerCase()
+      .refine(isValidHost, "Некорректный IP или домен"),
+    port: z.preprocess(
+      (value) => {
+        if (typeof value === "number") return value;
+        if (typeof value === "string") {
+          const trimmed = value.trim();
+          if (/^\d+$/.test(trimmed)) return Number(trimmed);
+        }
+        return value;
+      },
+      z
+        .number({ error: "Порт должен быть числом" })
+        .int("Порт должен быть целым числом")
+        .min(1, "Порт от 1 до 65535")
+        .max(65535, "Порт от 1 до 65535"),
+    ),
+    edition: z.enum(EDITIONS, { error: "Выберите издание: Java или Bedrock" }),
+    description: z
+      .string({ error: "Добавьте описание" })
+      .trim()
+      .min(10, "Описание: минимум 10 символов")
+      .max(500, "Описание: максимум 500 символов"),
+    tags: z
+      .array(z.string(), { error: "Выберите хотя бы один жанр" })
+      .min(1, "Выберите хотя бы один жанр")
+      .max(5, "Максимум 5 жанров")
+      .refine(
+        (tags) => tags.every((tag) => (ALLOWED_TAGS as readonly string[]).includes(tag)),
+        "Неизвестный жанр",
+      ),
+    contactEmail:
+      contactEmailMode === "required" ? requiredContactEmailSchema : optionalContactEmailSchema,
+    websiteUrl: optionalUrlSchema,
+    discordUrl: optionalUrlSchema,
+  });
+}
+
+export function parseServerForm(
+  input: unknown,
+  options: ParseServerFormOptions = {},
+): ParseServerFormResult {
+  const contactEmailMode = options.contactEmailMode ?? "required";
   const raw: Record<string, unknown> =
     input !== null && typeof input === "object"
       ? { ...(input as Record<string, unknown>) }
       : {};
+
+  if (contactEmailMode === "hidden") {
+    delete raw.contactEmail;
+  }
 
   const portMissing =
     raw.port === undefined ||
@@ -158,7 +187,7 @@ export function parseServerForm(input: unknown): ParseServerFormResult {
     raw.port = defaultPort(raw.edition);
   }
 
-  const parsed = serverSchema.safeParse(raw);
+  const parsed = createServerSchema(contactEmailMode).safeParse(raw);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) {

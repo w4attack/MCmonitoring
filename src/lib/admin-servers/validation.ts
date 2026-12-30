@@ -43,7 +43,7 @@ export function parseFlagsInput(input: unknown): FlagsParseResult {
 }
 
 export function parseAdminServerUpdateInput(input: unknown): AdminServerUpdateParseResult {
-  const fields = parseServerForm(input);
+  const fields = parseServerForm(input, { contactEmailMode: "optional" });
   const flags = parseFlagsInput(input);
   if (!fields.success || !flags.success) {
     return {

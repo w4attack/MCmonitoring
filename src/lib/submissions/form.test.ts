@@ -37,6 +37,27 @@ describe("submission form helpers", () => {
     expect(payload.tags).not.toBe(values.tags);
   });
 
+  it("omits contactEmail from the payload only in hidden mode", () => {
+    const values = { ...INITIAL_ADD_SERVER_FORM, contactEmail: "owner@example.com" };
+
+    expect(buildSubmissionPayload(values, "required")).toHaveProperty(
+      "contactEmail",
+      "owner@example.com",
+    );
+    expect(buildSubmissionPayload(values, "optional")).toHaveProperty(
+      "contactEmail",
+      "owner@example.com",
+    );
+
+    const hidden = buildSubmissionPayload(values, "hidden");
+    expect("contactEmail" in hidden).toBe(false);
+    expect(Object.keys(hidden).sort()).toEqual(
+      Object.keys(values)
+        .filter((key) => key !== "contactEmail")
+        .sort(),
+    );
+  });
+
   it("keeps all entered values intact when the server returns field errors", () => {
     const values = {
       ...INITIAL_ADD_SERVER_FORM,

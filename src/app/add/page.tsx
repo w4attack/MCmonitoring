@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/accounts/guard";
+import { loadSubmissionContactMode } from "@/lib/settings/repository";
+import { resolveSubmissionContactMode } from "@/lib/submissions/contact-policy";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { AddServerForm } from "@/components/add/AddServerForm";
 import { Badge } from "@/components/ui/Badge";
 import { PixelTerrain } from "@/components/ui/PixelTerrain";
@@ -9,7 +13,12 @@ export const metadata: Metadata = {
   description: "Отправьте заявку на добавление Minecraft-сервера в каталог MCmonitoring.",
 };
 
-export default function AddServerPage() {
+export default async function AddServerPage() {
+  const user = await getCurrentUser();
+  const contactEmailMode = await resolveSubmissionContactMode(user, () =>
+    loadSubmissionContactMode(createAdminClient()),
+  );
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
       <header className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 pb-16 sm:p-7 sm:pb-20">
@@ -27,7 +36,7 @@ export default function AddServerPage() {
         <PixelTerrain className="pointer-events-none absolute inset-x-0 bottom-0 h-14 opacity-70 sm:h-16" />
       </header>
 
-      <AddServerForm />
+      <AddServerForm contactEmailMode={contactEmailMode} />
 
       <Link
         href="/"

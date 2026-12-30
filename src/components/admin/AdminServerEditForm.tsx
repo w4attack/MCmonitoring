@@ -44,7 +44,7 @@ export function AdminServerEditForm({ server }: { server: AdminServerDetail }) {
     port: String(server.port),
     description: server.description,
     tags: [...server.tags],
-    contactEmail: server.contactEmail,
+    contactEmail: server.contactEmail ?? "",
     websiteUrl: server.websiteUrl ?? "",
     discordUrl: server.discordUrl ?? "",
   });
@@ -240,14 +240,13 @@ export function AdminServerEditForm({ server }: { server: AdminServerDetail }) {
 
           <div className="sm:col-span-2">
             <Input
-              label="Контактный email"
+              label="Контактный email (необязательно)"
               name="contactEmail"
               type="email"
-              required
               value={values.contactEmail}
               onChange={(event) => updateField("contactEmail", event.target.value)}
               error={errors.contactEmail}
-              hint="Нужен для связи по заявке. Публично не показывается."
+              hint="Можно оставить пустым. Нужен для связи по заявке, публично не показывается."
               autoComplete="email"
             />
           </div>

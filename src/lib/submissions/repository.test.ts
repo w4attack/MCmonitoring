@@ -26,7 +26,7 @@ describe("createSupabaseSubmissionRepository", () => {
     } as unknown as SupabaseClient;
     const repository = createSupabaseSubmissionRepository(client);
 
-    await expect(repository.insertPending(INPUT, "testovyy-server")).resolves.toEqual({
+    await expect(repository.insertPending(INPUT, "testovyy-server", null)).resolves.toEqual({
       outcome: "created",
     });
     expect(inserted).toEqual({
@@ -40,7 +40,35 @@ describe("createSupabaseSubmissionRepository", () => {
       website_url: null,
       discord_url: null,
       contact_email: "owner@example.com",
+      submitted_by: null,
+      submitted_username: null,
       status: "pending",
+    });
+  });
+
+  it("stores attribution and a nullable contact email for logged-in submitter", async () => {
+    let inserted: Record<string, unknown> | null = null;
+    const client = {
+      from: () => ({
+        insert: async (row: Record<string, unknown>) => {
+          inserted = row;
+          return { error: null };
+        },
+      }),
+    } as unknown as SupabaseClient;
+    const repository = createSupabaseSubmissionRepository(client);
+
+    await expect(
+      repository.insertPending(
+        { ...INPUT, contactEmail: null },
+        "testovyy-server",
+        { id: "user-1", username: "Owner" },
+      ),
+    ).resolves.toEqual({ outcome: "created" });
+    expect(inserted).toMatchObject({
+      contact_email: null,
+      submitted_by: "user-1",
+      submitted_username: "Owner",
     });
   });
 
@@ -58,7 +86,7 @@ describe("createSupabaseSubmissionRepository", () => {
     } as unknown as SupabaseClient;
     const repository = createSupabaseSubmissionRepository(client);
 
-    await expect(repository.insertPending(INPUT, "testovyy-server")).resolves.toEqual({
+    await expect(repository.insertPending(INPUT, "testovyy-server", null)).resolves.toEqual({
       outcome: "duplicate_ip_port",
     });
   });
@@ -77,7 +105,7 @@ describe("createSupabaseSubmissionRepository", () => {
     } as unknown as SupabaseClient;
     const repository = createSupabaseSubmissionRepository(client);
 
-    await expect(repository.insertPending(INPUT, "testovyy-server")).resolves.toEqual({
+    await expect(repository.insertPending(INPUT, "testovyy-server", null)).resolves.toEqual({
       outcome: "duplicate_slug",
     });
   });
@@ -92,7 +120,7 @@ describe("createSupabaseSubmissionRepository", () => {
     } as unknown as SupabaseClient;
     const repository = createSupabaseSubmissionRepository(client);
 
-    await expect(repository.insertPending(INPUT, "testovyy-server")).rejects.toThrow(
+    await expect(repository.insertPending(INPUT, "testovyy-server", null)).rejects.toThrow(
       "insertPending: permission denied",
     );
   });

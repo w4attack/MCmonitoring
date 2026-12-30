@@ -1,27 +1,42 @@
 import { randomBytes } from "node:crypto";
+import { getRequestUser as defaultGetRequestUser } from "@/lib/accounts/guard";
+import type { PublicUser } from "@/lib/accounts/types";
 import { getClientIp } from "@/lib/http/client-ip";
 import { readJsonBody, readJsonErrorResponse } from "@/lib/http/read-json";
 import { createDurableRateLimiter } from "@/lib/rate-limit/durable";
 import type { RateLimiter } from "@/lib/rate-limit/limiter";
+import { loadSubmissionContactMode } from "@/lib/settings/repository";
+import type { SubmissionContactMode } from "@/lib/settings/submission-contact";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseServerForm, slugify } from "@/lib/validation/server-schema";
+import { resolveSubmissionContactMode } from "./contact-policy";
 import { createSupabaseSubmissionRepository } from "./repository";
-import type { ServerSubmissionRepository } from "./types";
+import type { ServerSubmissionRepository, SubmissionSubmitter } from "./types";
 
-export type { InsertPendingResult, ServerSubmissionRepository } from "./types";
+export type {
+  InsertPendingResult,
+  ServerSubmissionRepository,
+  SubmissionSubmitter,
+} from "./types";
 
 export interface SubmissionDeps {
   createRepository?: () => ServerSubmissionRepository;
   getClientIp?: (headers: Headers) => string;
   now?: () => Date;
   rateLimiter?: RateLimiter;
+  getRequestUser?: () => Promise<PublicUser | null>;
+  loadContactMode?: () => Promise<SubmissionContactMode>;
 }
 
 export const SUBMISSION_RATE_LIMIT = { limit: 3, windowMs: 60 * 60 * 1000 } as const;
 
 const defaultRateLimiter = createDurableRateLimiter(SUBMISSION_RATE_LIMIT, "submission");
 
+const defaultLoadContactMode = (): Promise<SubmissionContactMode> =>
+  loadSubmissionContactMode(createAdminClient());
+
 const DUPLICATE_MESSAGE = "Сервер с таким IP и портом уже добавлен.";
+const SUBMISSION_FAILED_MESSAGE = "Не удалось отправить заявку. Попробуйте позже.";
 
 function json(data: unknown, status: number, headers?: HeadersInit): Response {
   return Response.json(data, { status, headers });
@@ -62,13 +77,29 @@ export async function handleSubmission(
   const body = await readJsonBody(request);
   if (!body.ok) return readJsonErrorResponse(body.reason);
 
-  const parsed = parseServerForm(body.value);
+  let user: PublicUser | null;
+  try {
+    user = await (deps.getRequestUser ?? defaultGetRequestUser)();
+  } catch (error) {
+    console.error("Submission auth lookup failed:", error instanceof Error ? error.message : error);
+    return json({ error: SUBMISSION_FAILED_MESSAGE }, 500);
+  }
+
+  const contactEmailMode = await resolveSubmissionContactMode(
+    user,
+    deps.loadContactMode ?? defaultLoadContactMode,
+  );
+  const parsed = parseServerForm(body.value, { contactEmailMode });
   if (!parsed.success) {
     return json(
       { error: "Проверьте правильность заполнения формы", errors: parsed.errors },
       400,
     );
   }
+
+  const submitter: SubmissionSubmitter | null = user
+    ? { id: user.id, username: user.username }
+    : null;
 
   try {
     const createRepository =
@@ -84,7 +115,7 @@ export async function handleSubmission(
     const baseSlug = slugify(parsed.data.name);
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      const result = await repository.insertPending(parsed.data, slug);
+      const result = await repository.insertPending(parsed.data, slug, submitter);
       if (result.outcome === "created") {
         return json({ ok: true }, 201);
       }
@@ -95,9 +126,9 @@ export async function handleSubmission(
     }
 
     console.error("Submission failed: slug collision retries exhausted");
-    return json({ error: "Не удалось отправить заявку. Попробуйте позже." }, 500);
+    return json({ error: SUBMISSION_FAILED_MESSAGE }, 500);
   } catch (error) {
     console.error("Submission failed:", error instanceof Error ? error.message : error);
-    return json({ error: "Не удалось отправить заявку. Попробуйте позже." }, 500);
+    return json({ error: SUBMISSION_FAILED_MESSAGE }, 500);
   }
 }

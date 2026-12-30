@@ -29,6 +29,9 @@ describe("submission request size guard", () => {
     const response = await handleSubmission(request, {
       createRepository,
       rateLimiter: createMemoryRateLimiter({ limit: 3, windowMs: 60_000 }),
+      getRequestUser: async () => {
+        throw new Error("auth must not be called for oversized bodies");
+      },
     });
 
     expect(response.status).toBe(413);

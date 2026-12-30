@@ -110,6 +110,14 @@ describe("admin server update validation", () => {
     }
   });
 
+  it("treats contact email as optional for admin updates", () => {
+    for (const contactEmail of [undefined, "", "   ", null]) {
+      const result = parseAdminServerUpdateInput({ ...VALID_UPDATE, contactEmail });
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.data.contactEmail).toBeNull();
+    }
+  });
+
   it("rejects missing or non-boolean flags", () => {
     const missing = parseAdminServerUpdateInput({
       ...VALID_UPDATE,

@@ -6,6 +6,7 @@ import {
   ALLOWED_TAGS,
   EDITIONS,
   defaultPort,
+  type ContactEmailMode,
   type Edition,
 } from "@/lib/validation/server-schema";
 import {
@@ -27,7 +28,7 @@ const EDITION_LABELS: Record<Edition, string> = {
   bedrock: "Bedrock",
 };
 
-export function AddServerForm() {
+export function AddServerForm({ contactEmailMode }: { contactEmailMode: ContactEmailMode }) {
   const [values, setValues] = useState<AddServerFormValues>(INITIAL_ADD_SERVER_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export function AddServerForm() {
       const response = await fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildSubmissionPayload(values)),
+        body: JSON.stringify(buildSubmissionPayload(values, contactEmailMode)),
       });
 
       let data: unknown = null;
@@ -240,20 +241,30 @@ export function AddServerForm() {
             )}
           </fieldset>
 
-          <div className="sm:col-span-2">
-            <Input
-              label="Контактный email"
-              name="contactEmail"
-              type="email"
-              required
-              value={values.contactEmail}
-              onChange={(event) => updateField("contactEmail", event.target.value)}
-              error={errors.contactEmail}
-              hint="Нужен для связи по заявке. Публично не показывается."
-              placeholder="owner@example.com"
-              autoComplete="email"
-            />
-          </div>
+          {contactEmailMode !== "hidden" && (
+            <div className="sm:col-span-2">
+              <Input
+                label={
+                  contactEmailMode === "optional"
+                    ? "Контактный email (необязательно)"
+                    : "Контактный email"
+                }
+                name="contactEmail"
+                type="email"
+                required={contactEmailMode === "required"}
+                value={values.contactEmail}
+                onChange={(event) => updateField("contactEmail", event.target.value)}
+                error={errors.contactEmail}
+                hint={
+                  contactEmailMode === "optional"
+                    ? "Можно оставить пустым. Нужен только для связи по заявке, публично не показывается."
+                    : "Нужен для связи по заявке. Публично не показывается."
+                }
+                placeholder="owner@example.com"
+                autoComplete="email"
+              />
+            </div>
+          )}
 
           <Input
             label="Сайт (необязательно)"

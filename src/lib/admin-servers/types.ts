@@ -22,7 +22,7 @@ export interface AdminServerListItem {
   rejectReason: string | null;
   verified: boolean;
   featured: boolean;
-  contactEmail: string;
+  contactEmail: string | null;
   createdAt: string;
   updatedAt: string;
 }

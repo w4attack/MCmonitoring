@@ -135,6 +135,61 @@ describe("parseServerForm", () => {
   });
 });
 
+describe("parseServerForm contact email modes", () => {
+  it("requires an email by default and in required mode", () => {
+    for (const contactEmail of [undefined, "", "   ", null]) {
+      const result = parseServerForm({ ...validInput, contactEmail });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.errors.contactEmail).toBeTruthy();
+    }
+
+    const explicit = parseServerForm(
+      { ...validInput, contactEmail: "" },
+      { contactEmailMode: "required" },
+    );
+    expect(explicit.success).toBe(false);
+    if (!explicit.success) expect(explicit.errors.contactEmail).toBeTruthy();
+  });
+
+  it("maps empty contact email to null in optional mode", () => {
+    for (const contactEmail of [undefined, "", "   ", null]) {
+      const result = parseServerForm(
+        { ...validInput, contactEmail },
+        { contactEmailMode: "optional" },
+      );
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.contactEmail).toBeNull();
+    }
+  });
+
+  it("normalizes a valid email in optional mode and rejects invalid ones", () => {
+    const result = parseServerForm(
+      { ...validInput, contactEmail: "  Owner@Example.COM " },
+      { contactEmailMode: "optional" },
+    );
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.contactEmail).toBe("owner@example.com");
+
+    const bad = parseServerForm(
+      { ...validInput, contactEmail: "not-an-email" },
+      { contactEmailMode: "optional" },
+    );
+    expect(bad.success).toBe(false);
+    if (!bad.success) expect(bad.errors.contactEmail).toBeTruthy();
+  });
+
+  it("strips and ignores a supplied email in hidden mode", () => {
+    for (const contactEmail of ["not-an-email", "owner@example.com", undefined]) {
+      const result = parseServerForm(
+        { ...validInput, contactEmail },
+        { contactEmailMode: "hidden" },
+      );
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.contactEmail).toBeNull();
+    }
+  });
+});
+
 describe("slugify / uniqueSlug", () => {
   it("transliterates Cyrillic and makes a url-safe slug", () => {
     expect(slugify("Мой Сервер 1")).toBe("moy-server-1");

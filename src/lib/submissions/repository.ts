@@ -41,7 +41,7 @@ export function createSupabaseSubmissionRepository(
       return Boolean(data);
     },
 
-    async insertPending(input, slug) {
+    async insertPending(input, slug, submitter) {
       const { error } = await client.from("servers").insert({
         slug,
         name: input.name,
@@ -53,6 +53,8 @@ export function createSupabaseSubmissionRepository(
         website_url: input.websiteUrl ?? null,
         discord_url: input.discordUrl ?? null,
         contact_email: input.contactEmail,
+        submitted_by: submitter?.id ?? null,
+        submitted_username: submitter?.username ?? null,
         status: "pending",
       });
 

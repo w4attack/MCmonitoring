@@ -179,6 +179,18 @@ describe("createAdminServersRepository details", () => {
     });
   });
 
+  it("maps a nullable contact email to null", async () => {
+    const builder = builderWithResult({
+      data: { ...DETAIL_ROW, contact_email: null },
+      error: null,
+    });
+    const client = { from: vi.fn(() => builder) } as unknown as SupabaseClient;
+    const repository = createAdminServersRepository(client);
+
+    const detail = await repository.getById(ID);
+    expect(detail?.contactEmail).toBeNull();
+  });
+
   it("returns null when detail is missing and throws on database errors", async () => {
     const missingBuilder = builderWithResult({ data: null, error: null });
     const missingClient = { from: vi.fn(() => missingBuilder) } as unknown as SupabaseClient;
@@ -228,6 +240,22 @@ describe("createAdminServersRepository mutations", () => {
     });
     expect(builder.eq).toHaveBeenCalledWith("id", ID);
     expect(builder.select).toHaveBeenCalledWith("id");
+  });
+
+  it("saves a null contact email", async () => {
+    const builder = builderWithResult({ data: { id: ID }, error: null });
+    const client = { from: vi.fn(() => builder) } as unknown as SupabaseClient;
+    const repository = createAdminServersRepository(client);
+
+    await expect(
+      repository.update(ID, {
+        ...UPDATE,
+        data: { ...UPDATE.data, contactEmail: null },
+      }),
+    ).resolves.toBe("updated");
+    expect(builder.update).toHaveBeenCalledWith(
+      expect.objectContaining({ contact_email: null }),
+    );
   });
 
   it("uses id-only last-write-wins updates and leaves updated_at to the database trigger", async () => {

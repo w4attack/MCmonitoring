@@ -5,8 +5,17 @@ export type InsertPendingResult =
   | { outcome: "duplicate_ip_port" }
   | { outcome: "duplicate_slug" };
 
+export interface SubmissionSubmitter {
+  id: string;
+  username: string;
+}
+
 export interface ServerSubmissionRepository {
   findByIpPort(ip: string, port: number): Promise<boolean>;
   slugExists(slug: string): Promise<boolean>;
-  insertPending(input: NormalizedServerInput, slug: string): Promise<InsertPendingResult>;
+  insertPending(
+    input: NormalizedServerInput,
+    slug: string,
+    submitter: SubmissionSubmitter | null,
+  ): Promise<InsertPendingResult>;
 }

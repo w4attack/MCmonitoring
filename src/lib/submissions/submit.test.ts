@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryRateLimiter } from "@/lib/rate-limit/limiter";
+import type { SubmissionContactMode } from "@/lib/settings/submission-contact";
 import {
   handleSubmission,
   type ServerSubmissionRepository,
@@ -37,13 +38,27 @@ function fakeRepository(
   };
 }
 
+const USER = { id: "user-1", username: "Owner" } as const;
+
 function submissionDeps(overrides: Partial<SubmissionDeps> = {}): SubmissionDeps {
   return {
     createRepository: () => fakeRepository(),
     now: () => new Date("2026-12-28T12:00:00.000Z"),
     rateLimiter: createMemoryRateLimiter({ limit: 100, windowMs: 3_600_000 }),
+    getRequestUser: async () => null,
     ...overrides,
   };
+}
+
+function loggedInDeps(
+  mode: SubmissionContactMode,
+  overrides: Partial<SubmissionDeps> = {},
+): SubmissionDeps {
+  return submissionDeps({
+    getRequestUser: async () => USER,
+    loadContactMode: async () => mode,
+    ...overrides,
+  });
 }
 
 afterEach(() => {
@@ -116,6 +131,7 @@ describe("handleSubmission", () => {
         discordUrl: undefined,
       }),
       "testovyy-server",
+      null,
     );
 
     const bedrockRepo = fakeRepository();
@@ -127,6 +143,7 @@ describe("handleSubmission", () => {
     expect(bedrockRepo.insertPending).toHaveBeenCalledWith(
       expect.objectContaining({ edition: "bedrock", port: 19132 }),
       expect.any(String),
+      null,
     );
   });
 
@@ -140,6 +157,7 @@ describe("handleSubmission", () => {
     expect(repo.insertPending).toHaveBeenCalledWith(
       expect.objectContaining({ port: 25566 }),
       expect.any(String),
+      null,
     );
   });
 
@@ -164,6 +182,7 @@ describe("handleSubmission", () => {
         tags: ["Выживание", "PvP"],
       }),
       "testovyy-server-2",
+      null,
     );
   });
 
@@ -277,6 +296,171 @@ describe("handleSubmission", () => {
     const body = await response.json();
     expect(body).toEqual({ error: "Не удалось отправить заявку. Попробуйте позже." });
     expect(JSON.stringify(body)).not.toContain("connection");
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it("rejects a guest submission without a contact email", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest({ ...VALID_INPUT, contactEmail: "   " }),
+      submissionDeps({ createRepository: () => repo }),
+    );
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.errors.contactEmail).toBeTruthy();
+    expect(repo.findByIpPort).not.toHaveBeenCalled();
+    expect(repo.insertPending).not.toHaveBeenCalled();
+  });
+
+  it("stores attribution and an optional email for a logged-in submission", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest(VALID_INPUT),
+      loggedInDeps("optional", { createRepository: () => repo }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(repo.insertPending).toHaveBeenCalledWith(
+      expect.objectContaining({ contactEmail: "owner@example.com" }),
+      "testovyy-server",
+      { id: USER.id, username: USER.username },
+    );
+  });
+
+  it("allows a logged-in submission without email in optional mode", async () => {
+    for (const contactEmail of [undefined, "", "   "]) {
+      const repo = fakeRepository();
+      const response = await handleSubmission(
+        submissionRequest({ ...VALID_INPUT, contactEmail }),
+        loggedInDeps("optional", { createRepository: () => repo }),
+      );
+
+      expect(response.status).toBe(201);
+      expect(repo.insertPending).toHaveBeenCalledWith(
+        expect.objectContaining({ contactEmail: null }),
+        "testovyy-server",
+        { id: USER.id, username: USER.username },
+      );
+    }
+  });
+
+  it("rejects an invalid non-empty email in optional mode", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest({ ...VALID_INPUT, contactEmail: "not-an-email" }),
+      loggedInDeps("optional", { createRepository: () => repo }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).errors.contactEmail).toBeTruthy();
+    expect(repo.insertPending).not.toHaveBeenCalled();
+  });
+
+  it("ignores a crafted email in hidden mode and stores null", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest({ ...VALID_INPUT, contactEmail: "not-an-email" }),
+      loggedInDeps("hidden", { createRepository: () => repo }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(repo.insertPending).toHaveBeenCalledWith(
+      expect.objectContaining({ contactEmail: null }),
+      "testovyy-server",
+      { id: USER.id, username: USER.username },
+    );
+  });
+
+  it("rejects an empty email for a logged-in user in required mode", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest({ ...VALID_INPUT, contactEmail: "" }),
+      loggedInDeps("required", { createRepository: () => repo }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).errors.contactEmail).toBeTruthy();
+    expect(repo.findByIpPort).not.toHaveBeenCalled();
+    expect(repo.insertPending).not.toHaveBeenCalled();
+  });
+
+  it("accepts a valid email for a logged-in user in required mode", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest(VALID_INPUT),
+      loggedInDeps("required", { createRepository: () => repo }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(repo.insertPending).toHaveBeenCalledWith(
+      expect.objectContaining({ contactEmail: "owner@example.com" }),
+      "testovyy-server",
+      { id: USER.id, username: USER.username },
+    );
+  });
+
+  it("falls back to optional mode when loading the setting fails", async () => {
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest({ ...VALID_INPUT, contactEmail: "" }),
+      submissionDeps({
+        createRepository: () => repo,
+        getRequestUser: async () => USER,
+        loadContactMode: async () => {
+          throw new Error("settings db down");
+        },
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(repo.insertPending).toHaveBeenCalledWith(
+      expect.objectContaining({ contactEmail: null }),
+      "testovyy-server",
+      { id: USER.id, username: USER.username },
+    );
+  });
+
+  it("keeps logged-in submissions rate limited per IP", async () => {
+    const repo = fakeRepository();
+    const deps = loggedInDeps("optional", {
+      createRepository: () => repo,
+      rateLimiter: createMemoryRateLimiter({ limit: 3, windowMs: 3_600_000 }),
+    });
+    const request = () =>
+      submissionRequest(VALID_INPUT, { "x-forwarded-for": "203.0.113.90" });
+
+    expect((await handleSubmission(request(), deps)).status).toBe(201);
+    expect((await handleSubmission(request(), deps)).status).toBe(201);
+    expect((await handleSubmission(request(), deps)).status).toBe(201);
+    expect((await handleSubmission(request(), deps)).status).toBe(429);
+
+    const otherIp = await handleSubmission(
+      submissionRequest(VALID_INPUT, { "x-forwarded-for": "203.0.113.91" }),
+      deps,
+    );
+    expect(otherIp.status).toBe(201);
+  });
+
+  it("maps an auth lookup failure to 500 instead of treating the user as a guest", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const repo = fakeRepository();
+    const response = await handleSubmission(
+      submissionRequest(VALID_INPUT),
+      submissionDeps({
+        createRepository: () => repo,
+        getRequestUser: async () => {
+          throw new Error("session database down");
+        },
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: "Не удалось отправить заявку. Попробуйте позже.",
+    });
+    expect(repo.findByIpPort).not.toHaveBeenCalled();
+    expect(repo.insertPending).not.toHaveBeenCalled();
     expect(errorSpy).toHaveBeenCalled();
   });
 });
